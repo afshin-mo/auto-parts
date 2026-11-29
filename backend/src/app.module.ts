@@ -9,6 +9,7 @@ import { PrismaModule } from './database/prisma/prisma.module';
 
 import { AuthModule } from './modules/auth/auth.module';
 import { TenantsModule } from './modules/tenants/tenants.module';
+import { PlatformModule } from './modules/platform/platform.module';
 import { UsersModule } from './modules/users/users.module';
 import { BrandsModule } from './modules/brands/brands.module';
 import { CategoriesModule } from './modules/categories/categories.module';
@@ -52,7 +53,7 @@ import { AuditInterceptor } from './common/interceptors/audit.interceptor';
             useFactory: (c: ConfigService) => [{ ttl: c.get<number>('throttle.ttl')! * 1000, limit: c.get<number>('throttle.limit')! }],
         }),
         PrismaModule,
-        AuthModule, TenantsModule, UsersModule,
+        AuthModule, TenantsModule, PlatformModule, UsersModule,
         BrandsModule, CategoriesModule, UnitsModule, WarehousesModule, VehiclesModule,
         ProductsModule, PartiesModule, InventoryModule, DuplicatesModule, WithdrawalsModule,
         SalesModule, PurchasesModule, PaymentsModule, ChecksModule, ReportsModule,

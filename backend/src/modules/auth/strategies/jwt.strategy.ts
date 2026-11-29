@@ -4,6 +4,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../database/prisma/prisma.service';
 import { effectivePermissions } from '../../../common/permissions';
+import { effectivePlanStatus } from '../../../common/utils/plan-status.util';
 import { tenantContext } from '../../../common/tenant-context';
 import { authUserCache } from '../../../common/auth-user-cache';
 
@@ -27,7 +28,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         const user = await tenantContext.asSystem(() => this.prisma.user.findUnique({
             where: { id: payload.sub },
             include: {
-                tenant: { select: { isActive: true, planStatus: true } },
+                tenant: { select: { isActive: true, planStatus: true, trialEndDate: true, subscriptionEnd: true } },
                 customRole: { select: { permissions: true } },
                 branches: { select: { branchId: true } },
             },
@@ -43,7 +44,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
             phone: user.phone,
             role: user.role,
             tenantId: user.tenantId,
-            planStatus: user.tenant.planStatus,
+            planStatus: effectivePlanStatus(user.tenant), // پایان‌یافتن بازه‌ی لایسنس، دسترسی را می‌بندد
             // مجوزهای مؤثر (نقش دلخواه یا پیش‌فرض نقش سیستمی) و دسترسی شعبه‌ها
             permissions: effectivePermissions(user.role, user.customRole?.permissions),
             allBranches: user.allBranches,

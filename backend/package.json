@@ -22,6 +22,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "prisma:seed": "ts-node prisma/seed.ts",
+    "create-super-admin": "ts-node prisma/create-super-admin.ts",
     "prisma:deploy": "prisma migrate deploy",
     "backfill:v2": "ts-node scripts/backfill-v2.ts"
   },
