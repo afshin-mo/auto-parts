@@ -61,7 +61,7 @@ export default function Dashboard() {
         </Link>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="grid split split--16" style={{ alignItems: 'start' }}>
         <section className="sheet">
           <div className="sheet__head"><h2>فروش ۳۰ روز اخیر</h2><span className="muted grow">جمع: {fmtMoney(total30)} ریال</span></div>
           <div className="sheet__body">

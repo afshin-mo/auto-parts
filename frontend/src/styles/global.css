@@ -181,6 +181,9 @@ button.lane { background: transparent; border: 0; font: inherit; font-weight: 50
 
 /* تابلوهای شاخص */
 .signs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.signs--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.split--16 { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.split--14 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 .sign { border-radius: var(--r-sign); padding: 5px; background: var(--c); color: var(--fg, #fff); }
 .sign__in { border: 2px solid var(--fg, #fff); border-radius: 6px; padding: 12px 16px; height: 100%; display: flex; flex-direction: column; gap: 2px; }
 .sign__label { font-size: 13px; font-weight: 500; opacity: .92; display: flex; align-items: center; gap: 8px; }
@@ -336,19 +339,21 @@ button.lane { background: transparent; border: 0; font: inherit; font-weight: 50
 .auth__sign .plate { align-self: flex-start; }
 
 @media (max-width: 1100px) {
-  .signs { grid-template-columns: repeat(2, 1fr); }
-  .g4 { grid-template-columns: repeat(2, 1fr); }
-  .pos { grid-template-columns: 1fr; }
+  .signs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pos { grid-template-columns: minmax(0, 1fr); }
   .pos__side { position: static; }
 }
 @media (max-width: 800px) {
   .gantry__panel { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
   .gsearch { order: 3; max-width: none; flex-basis: 100%; }
   .gmeta, .hide-sm { display: none; }
-  .g2, .g3 { grid-template-columns: 1fr; } .span2 { grid-column: auto; }
+  .g2, .g3, .split { grid-template-columns: minmax(0, 1fr); } .span2 { grid-column: auto; }
   .marker h1 { font-size: 28px; }
   .auth { grid-template-columns: 1fr; } .auth__sign { display: none; }
-  .signs { grid-template-columns: 1fr; }
+  .signs { grid-template-columns: minmax(0, 1fr); }
+  .tabs { overflow-x: auto; } .tab { flex: none; white-space: nowrap; }
+  .sign__in { min-width: 0; } .sign__value { font-size: 28px; overflow-wrap: anywhere; }
   .invoice { padding: 16px; } .invoice__top { flex-direction: column; }
   .page { padding: 16px 12px 50px; }
 }
@@ -388,6 +393,7 @@ button.lane { background: transparent; border: 0; font: inherit; font-weight: 50
   .tbl--cards td::before { content: attr(data-label); color: var(--muted); font-size: 12.5px; font-weight: 600; text-align: start; flex: none; }
   .tbl--cards td:not([data-label])::before { content: none; }
   .tbl--cards td.actions { justify-content: flex-end; }
+  .tbl--cards td .input { width: 58%; max-width: 190px; }
   .tbl--cards td[style] { width: auto !important; }
 }
 

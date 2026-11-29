@@ -83,7 +83,7 @@ export default function Reports() {
           <div className="grand"><span>سود خالص</span><span className={`num ${(profit.data?.netProfit ?? 0) < 0 ? 't-neg' : 't-pos'}`}>{fmtMoney(profit.data?.netProfit ?? 0)}</span></div>
         </div></div>
       </section>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="grid split split--14" style={{ alignItems: 'start' }}>
         <section className="sheet">
           <div className="sheet__head"><h2>فروش {group === 'day' ? 'روزانه' : 'ماهانه'}</h2></div>
           {sales.isLoading ? <Loading /> : !sales.data?.rows.length ? <Empty icon="chart" title="در این بازه فروشی نیست" /> :

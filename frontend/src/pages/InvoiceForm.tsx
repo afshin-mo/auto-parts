@@ -182,16 +182,16 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
             {lines.length === 0 ? (
               <div className="empty"><Icon name="receipt" size={46} /><strong>فاکتور خالی است</strong><div>اولین کالا را از کادر بالا جستجو کنید</div></div>
             ) : (
-              <div className="tbl-wrap"><table className="tbl">
+              <div className="tbl-wrap"><table className="tbl tbl--cards">
                 <thead><tr><th>کالا</th><th style={{ width: 110 }}>تعداد</th><th style={{ width: 150 }}>قیمت واحد</th><th style={{ width: 90 }}>تخفیف ٪</th><th className="n" style={{ width: 130 }}>جمع ردیف</th><th style={{ width: 44 }} /></tr></thead>
                 <tbody>{lines.map((l, i) => (
                   <tr key={l.uid}>
                     <td><div className="strong">{l.name}</div><div className="row sm" style={{ gap: 8 }}><span className="sku">{l.sku}</span>{isSale && !l.isService && <span className={`stock ${l.stock < Number(l.quantity) ? 'out' : ''} sm`}>{l.lotId ? 'موجود با این قیمت' : 'موجود'}: {toFa(l.stock)}</span>}{isSale && !l.isService && l.lotId && <span className="muted sm">موجودی انبار: {toFa(l.whStock ?? l.stock)}</span>}{l.lotId && <span className="muted sm">قیمت خرید: {fmtMoney(l.cost)}</span>}</div></td>
-                    <td><NumInput decimals value={l.quantity} onChange={(v) => upd(i, { quantity: v })} /></td>
-                    <td><NumInput money value={l.unitPrice} onChange={(v) => upd(i, { unitPrice: v })} /></td>
-                    <td><NumInput decimals value={l.discountPercent} onChange={(v) => upd(i, { discountPercent: v === '' ? '' : Math.min(100, v) })} placeholder="۰" /></td>
-                    <td className="n strong">{fmtMoney(calc.items[i]?.net)}</td>
-                    <td><button className="btn btn--sm btn--icon btn--danger" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))} aria-label="حذف ردیف"><Icon name="trash" size={15} /></button></td>
+                    <td data-label="تعداد"><NumInput decimals value={l.quantity} onChange={(v) => upd(i, { quantity: v })} /></td>
+                    <td data-label="قیمت واحد"><NumInput money value={l.unitPrice} onChange={(v) => upd(i, { unitPrice: v })} /></td>
+                    <td data-label="تخفیف ٪"><NumInput decimals value={l.discountPercent} onChange={(v) => upd(i, { discountPercent: v === '' ? '' : Math.min(100, v) })} placeholder="۰" /></td>
+                    <td className="n strong" data-label="جمع ردیف">{fmtMoney(calc.items[i]?.net)}</td>
+                    <td className="actions"><button className="btn btn--sm btn--icon btn--danger" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))} aria-label="حذف ردیف"><Icon name="trash" size={15} /></button></td>
                   </tr>))}</tbody>
               </table></div>
             )}

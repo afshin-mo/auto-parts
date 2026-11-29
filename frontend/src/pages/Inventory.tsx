@@ -96,7 +96,7 @@ export default function Inventory() {
           <button className="btn" onClick={() => setModal('transfer')}><Icon name="swap" size={17} />انتقال</button>
           <button className="btn btn--primary" onClick={() => setModal('adjust')}><Icon name="plus" size={17} />اصلاح موجودی</button></>}
       </PageHead>
-      {val.data && <div className="signs" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+      {val.data && <div className="signs signs--3">
         <div className="sign sign--dark"><div className="sign__in"><span className="sign__label">ارزش موجودی (خرید)</span><span className="sign__value num">{fmtMoney(val.data.totalPurchaseValue)}</span></div></div>
         <div className="sign sign--blue"><div className="sign__in"><span className="sign__label">ارزش موجودی (فروش)</span><span className="sign__value num">{fmtMoney(val.data.totalSaleValue)}</span></div></div>
         <div className="sign sign--green"><div className="sign__in"><span className="sign__label">سود بالقوه</span><span className="sign__value num">{fmtMoney(val.data.potentialProfit)}</span></div></div>

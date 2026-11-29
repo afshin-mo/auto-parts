@@ -1,0 +1,115 @@
+diff --git a/frontend/src/pages/Dashboard.tsx b/frontend/src/pages/Dashboard.tsx
+index deab08d..d6e225a 100644
+--- a/frontend/src/pages/Dashboard.tsx
++++ b/frontend/src/pages/Dashboard.tsx
+@@ -61,7 +61,7 @@ export default function Dashboard() {
+         </Link>
+       </div>
+ 
+-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)', alignItems: 'start' }}>
++      <div className="grid split split--16" style={{ alignItems: 'start' }}>
+         <section className="sheet">
+           <div className="sheet__head"><h2>فروش ۳۰ روز اخیر</h2><span className="muted grow">جمع: {fmtMoney(total30)} ریال</span></div>
+           <div className="sheet__body">
+diff --git a/frontend/src/pages/Inventory.tsx b/frontend/src/pages/Inventory.tsx
+index 8c31766..4c0c4a9 100644
+--- a/frontend/src/pages/Inventory.tsx
++++ b/frontend/src/pages/Inventory.tsx
+@@ -96,7 +96,7 @@ export default function Inventory() {
+           <button className="btn" onClick={() => setModal('transfer')}><Icon name="swap" size={17} />انتقال</button>
+           <button className="btn btn--primary" onClick={() => setModal('adjust')}><Icon name="plus" size={17} />اصلاح موجودی</button></>}
+       </PageHead>
+-      {val.data && <div className="signs" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
++      {val.data && <div className="signs signs--3">
+         <div className="sign sign--dark"><div className="sign__in"><span className="sign__label">ارزش موجودی (خرید)</span><span className="sign__value num">{fmtMoney(val.data.totalPurchaseValue)}</span></div></div>
+         <div className="sign sign--blue"><div className="sign__in"><span className="sign__label">ارزش موجودی (فروش)</span><span className="sign__value num">{fmtMoney(val.data.totalSaleValue)}</span></div></div>
+         <div className="sign sign--green"><div className="sign__in"><span className="sign__label">سود بالقوه</span><span className="sign__value num">{fmtMoney(val.data.potentialProfit)}</span></div></div>
+diff --git a/frontend/src/pages/InvoiceForm.tsx b/frontend/src/pages/InvoiceForm.tsx
+index 8ec8717..91db69a 100644
+--- a/frontend/src/pages/InvoiceForm.tsx
++++ b/frontend/src/pages/InvoiceForm.tsx
+@@ -182,16 +182,16 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
+             {lines.length === 0 ? (
+               <div className="empty"><Icon name="receipt" size={46} /><strong>فاکتور خالی است</strong><div>اولین کالا را از کادر بالا جستجو کنید</div></div>
+             ) : (
+-              <div className="tbl-wrap"><table className="tbl">
++              <div className="tbl-wrap"><table className="tbl tbl--cards">
+                 <thead><tr><th>کالا</th><th style={{ width: 110 }}>تعداد</th><th style={{ width: 150 }}>قیمت واحد</th><th style={{ width: 90 }}>تخفیف ٪</th><th className="n" style={{ width: 130 }}>جمع ردیف</th><th style={{ width: 44 }} /></tr></thead>
+                 <tbody>{lines.map((l, i) => (
+                   <tr key={l.uid}>
+                     <td><div className="strong">{l.name}</div><div className="row sm" style={{ gap: 8 }}><span className="sku">{l.sku}</span>{isSale && !l.isService && <span className={`stock ${l.stock < Number(l.quantity) ? 'out' : ''} sm`}>{l.lotId ? 'موجود با این قیمت' : 'موجود'}: {toFa(l.stock)}</span>}{isSale && !l.isService && l.lotId && <span className="muted sm">موجودی انبار: {toFa(l.whStock ?? l.stock)}</span>}{l.lotId && <span className="muted sm">قیمت خرید: {fmtMoney(l.cost)}</span>}</div></td>
+-                    <td><NumInput decimals value={l.quantity} onChange={(v) => upd(i, { quantity: v })} /></td>
+-                    <td><NumInput money value={l.unitPrice} onChange={(v) => upd(i, { unitPrice: v })} /></td>
+-                    <td><NumInput decimals value={l.discountPercent} onChange={(v) => upd(i, { discountPercent: v === '' ? '' : Math.min(100, v) })} placeholder="۰" /></td>
+-                    <td className="n strong">{fmtMoney(calc.items[i]?.net)}</td>
+-                    <td><button className="btn btn--sm btn--icon btn--danger" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))} aria-label="حذف ردیف"><Icon name="trash" size={15} /></button></td>
++                    <td data-label="تعداد"><NumInput decimals value={l.quantity} onChange={(v) => upd(i, { quantity: v })} /></td>
++                    <td data-label="قیمت واحد"><NumInput money value={l.unitPrice} onChange={(v) => upd(i, { unitPrice: v })} /></td>
++                    <td data-label="تخفیف ٪"><NumInput decimals value={l.discountPercent} onChange={(v) => upd(i, { discountPercent: v === '' ? '' : Math.min(100, v) })} placeholder="۰" /></td>
++                    <td className="n strong" data-label="جمع ردیف">{fmtMoney(calc.items[i]?.net)}</td>
++                    <td className="actions"><button className="btn btn--sm btn--icon btn--danger" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))} aria-label="حذف ردیف"><Icon name="trash" size={15} /></button></td>
+                   </tr>))}</tbody>
+               </table></div>
+             )}
+diff --git a/frontend/src/pages/Reports.tsx b/frontend/src/pages/Reports.tsx
+index e7e487e..95bb8f3 100644
+--- a/frontend/src/pages/Reports.tsx
++++ b/frontend/src/pages/Reports.tsx
+@@ -83,7 +83,7 @@ export default function Reports() {
+           <div className="grand"><span>سود خالص</span><span className={`num ${(profit.data?.netProfit ?? 0) < 0 ? 't-neg' : 't-pos'}`}>{fmtMoney(profit.data?.netProfit ?? 0)}</span></div>
+         </div></div>
+       </section>
+-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', alignItems: 'start' }}>
++      <div className="grid split split--14" style={{ alignItems: 'start' }}>
+         <section className="sheet">
+           <div className="sheet__head"><h2>فروش {group === 'day' ? 'روزانه' : 'ماهانه'}</h2></div>
+           {sales.isLoading ? <Loading /> : !sales.data?.rows.length ? <Empty icon="chart" title="در این بازه فروشی نیست" /> :
+diff --git a/frontend/src/styles/global.css b/frontend/src/styles/global.css
+index fa22769..a5262d6 100644
+--- a/frontend/src/styles/global.css
++++ b/frontend/src/styles/global.css
+@@ -181,6 +181,9 @@ button.lane { background: transparent; border: 0; font: inherit; font-weight: 50
+ 
+ /* تابلوهای شاخص */
+ .signs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
++.signs--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
++.split--16 { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
++.split--14 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+ .sign { border-radius: var(--r-sign); padding: 5px; background: var(--c); color: var(--fg, #fff); }
+ .sign__in { border: 2px solid var(--fg, #fff); border-radius: 6px; padding: 12px 16px; height: 100%; display: flex; flex-direction: column; gap: 2px; }
+ .sign__label { font-size: 13px; font-weight: 500; opacity: .92; display: flex; align-items: center; gap: 8px; }
+@@ -336,19 +339,21 @@ button.lane { background: transparent; border: 0; font: inherit; font-weight: 50
+ .auth__sign .plate { align-self: flex-start; }
+ 
+ @media (max-width: 1100px) {
+-  .signs { grid-template-columns: repeat(2, 1fr); }
+-  .g4 { grid-template-columns: repeat(2, 1fr); }
+-  .pos { grid-template-columns: 1fr; }
++  .signs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++  .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++  .pos { grid-template-columns: minmax(0, 1fr); }
+   .pos__side { position: static; }
+ }
+ @media (max-width: 800px) {
+   .gantry__panel { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+   .gsearch { order: 3; max-width: none; flex-basis: 100%; }
+   .gmeta, .hide-sm { display: none; }
+-  .g2, .g3 { grid-template-columns: 1fr; } .span2 { grid-column: auto; }
++  .g2, .g3, .split { grid-template-columns: minmax(0, 1fr); } .span2 { grid-column: auto; }
+   .marker h1 { font-size: 28px; }
+   .auth { grid-template-columns: 1fr; } .auth__sign { display: none; }
+-  .signs { grid-template-columns: 1fr; }
++  .signs { grid-template-columns: minmax(0, 1fr); }
++  .tabs { overflow-x: auto; } .tab { flex: none; white-space: nowrap; }
++  .sign__in { min-width: 0; } .sign__value { font-size: 28px; overflow-wrap: anywhere; }
+   .invoice { padding: 16px; } .invoice__top { flex-direction: column; }
+   .page { padding: 16px 12px 50px; }
+ }
+@@ -388,6 +393,7 @@ button.lane { background: transparent; border: 0; font: inherit; font-weight: 50
+   .tbl--cards td::before { content: attr(data-label); color: var(--muted); font-size: 12.5px; font-weight: 600; text-align: start; flex: none; }
+   .tbl--cards td:not([data-label])::before { content: none; }
+   .tbl--cards td.actions { justify-content: flex-end; }
++  .tbl--cards td .input { width: 58%; max-width: 190px; }
+   .tbl--cards td[style] { width: auto !important; }
+ }
+ 
