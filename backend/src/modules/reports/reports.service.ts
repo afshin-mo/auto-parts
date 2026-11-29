@@ -153,14 +153,23 @@ export class ReportsService {
         const inv = (t: 'SALE' | 'SALE_RETURN') => this.prisma.invoice.aggregate({
             where: { tenantId, invoiceType: t, ...VALID, AND: [bf], date: { gte: start, lte: end } }, _sum: { subtotal: true, discountAmount: true },
         });
-        const [rev, retRev, cogsOut, cogsIn, exp] = await Promise.all([
+        const [rev, retRev, cogsRows, exp] = await Promise.all([
             inv('SALE'), inv('SALE_RETURN'),
-            this.prisma.inventoryTransaction.aggregate({ where: { tenantId, transactionType: 'SALE', warehouse: { AND: [bf] }, createdAt: { gte: start, lte: end } }, _sum: { totalCost: true } }),
-            this.prisma.inventoryTransaction.aggregate({ where: { tenantId, transactionType: 'SALE_RETURN', warehouse: { AND: [bf] }, createdAt: { gte: start, lte: end } }, _sum: { totalCost: true } }),
+            // بها هم‌پایه با درآمد است: تاریخ، وضعیت و شعبه از «فاکتور» می‌آید، نه زمان ثبت حرکت انبار. قبلاً با createdAt جمع می‌شد؛ فاکتورِ
+            // با تاریخ گذشته یا لغوشده، درآمد و بها را در دوره‌های مختلف می‌انداخت و بها صفر یا منفی درمی‌آمد.
+            // حرکتِ برگشتیِ ناشی از «لغو فاکتور» عمداً نمی‌آید: فاکتور لغوشده کلاً از درآمد و بها حذف است.
+            this.prisma.$transaction((tx) => tx.$queryRaw<{ cogs: number }[]>(Prisma.sql`
+                SELECT COALESCE(SUM(CASE WHEN i.invoice_type = 'SALE' THEN t.total_cost ELSE -t.total_cost END), 0)::float8 AS cogs
+                  FROM inventory_transactions t
+                  JOIN invoices i ON i.id = t.reference_id
+                 WHERE t.tenant_id = ${tenantId} AND i.tenant_id = ${tenantId} AND t.reference_type = 'invoice'
+                   AND ((i.invoice_type = 'SALE' AND t.transaction_type = 'SALE') OR (i.invoice_type = 'SALE_RETURN' AND t.transaction_type = 'SALE_RETURN'))
+                   AND i.status NOT IN ('CANCELLED', 'DRAFT') AND i.deleted_at IS NULL
+                   AND ${branchSql(ctx, 'i.branch_id')} AND i.date >= ${start} AND i.date <= ${end}`)),
             this.prisma.expense.aggregate({ where: { tenantId, AND: [bf], date: { gte: start, lte: end } }, _sum: { amount: true } }),
         ]);
         const revenue = Number(rev._sum.subtotal ?? 0) - Number(rev._sum.discountAmount ?? 0) - (Number(retRev._sum.subtotal ?? 0) - Number(retRev._sum.discountAmount ?? 0));
-        const cogs = Number(cogsOut._sum.totalCost ?? 0) - Number(cogsIn._sum.totalCost ?? 0);
+        const cogs = Number(cogsRows[0]?.cogs ?? 0);
         const expenses = Number(exp._sum.amount ?? 0);
         const grossProfit = revenue - cogs;
         return {

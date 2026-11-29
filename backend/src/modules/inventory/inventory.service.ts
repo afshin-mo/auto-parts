@@ -117,6 +117,9 @@ export class InventoryService {
     /** مقدار خروج را از ردیف‌های قیمت کم می‌کند و بهای هر بخش را برمی‌گرداند */
     private async consumeLots(tx: Prisma.TransactionClient, m: MovementInput): Promise<{ cost: number; qty: number }[]> {
         const qty = m.quantity;
+        // ردیفِ قیمتِ صفر یعنی «قیمت خرید ثبت نشده» (کالای ساخته‌شده با موجودی قبل از تعیین قیمت، یا اصلاح موجودی بدون قیمت)؛
+        // با قیمت خرید فعلی کالا (m.unitCost) حساب می‌شود تا بهای فروش صفر نشود
+        const known = (c: number) => (c > 0 ? c : m.unitCost);
         const take = async (id: string, q: number) => {
             const r = await tx.inventoryLot.updateMany({ where: { id, quantity: { gte: q } }, data: { quantity: { decrement: q } } });
             if (r.count === 0) throw new BadRequestException('موجودی این قیمت کافی نیست یا هم‌زمان تغییر کرد؛ دوباره تلاش کنید');
@@ -131,13 +134,13 @@ export class InventoryService {
             if (!lot) throw new BadRequestException('ردیف قیمت انتخاب‌شده در این انبار پیدا نشد');
             if (Number(lot.quantity) < qty) throw new BadRequestException(`موجودیِ این قیمت (${Number(lot.quantity)}) از مقدار درخواستی (${qty}) کمتر است`);
             await take(lot.id, qty);
-            return [{ cost: Number(lot.unitCost), qty }];
+            return [{ cost: known(Number(lot.unitCost)), qty }];
         }
 
         const lots = await tx.inventoryLot.findMany({
             where: { productId: m.productId, warehouseId: m.warehouseId, quantity: { gt: 0 } }, orderBy: { createdAt: 'asc' },
         });
-        const layers: { id: string | null; cost: number; q: number }[] = lots.map((l) => ({ id: l.id, cost: Number(l.unitCost), q: Number(l.quantity) }));
+        const layers: { id: string | null; cost: number; q: number }[] = lots.map((l) => ({ id: l.id, cost: known(Number(l.unitCost)), q: Number(l.quantity) }));
         const have = layers.reduce((s, l) => s + l.q, 0);
         // shortcut: موجودیِ قدیمی که هنوز ردیف قیمت ندارد (قبل از اجرای 004_inventory_lots_backfill.sql) با بهای ورودی حساب می‌شود
         if (have < qty) layers.push({ id: null, cost: m.unitCost, q: r4(qty - have) });
