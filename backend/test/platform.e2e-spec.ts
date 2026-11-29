@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
 import { tenantContext } from '../src/common/tenant-context';
+import { registerShop } from './helpers/register-shop';
 
 /** مرز امنیتی پنل مدیریت: فقط SUPER_ADMIN. پیش‌نیاز مثل tenant-isolation (E2E_DATABASE_URL)؛ بدون آن رد می‌شود. */
 const url = process.env.E2E_DATABASE_URL;
@@ -29,8 +30,8 @@ const url = process.env.E2E_DATABASE_URL;
         await app.init();
 
         const slug = Date.now().toString(36);
-        const res = await api().post('/api/v1/auth/register').send({ name: 'مدیر', phone: `0936${String(Date.now()).slice(-7)}`, password: 'secret123', tenantName: 'فروشگاه', tenantSlug: `plat-${slug}` });
-        token = res.body.data.accessToken;
+        const res = await registerShop(app, { name: 'مدیر', phone: `0936${String(Date.now()).slice(-7)}`, password: 'secret123', tenantName: 'فروشگاه', tenantSlug: `plat-${slug}` });
+        token = res.accessToken;
     });
     afterAll(() => app?.close());
 

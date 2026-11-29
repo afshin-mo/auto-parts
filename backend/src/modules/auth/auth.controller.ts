@@ -3,7 +3,6 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -21,14 +20,6 @@ export class AuthController {
     @ApiOperation({ summary: 'ورود' })
     login(@Body() dto: LoginDto) {
         return tenantContext.asSystem(() => this.authService.login(dto)); // فروشگاه هنوز مشخص نیست
-    }
-
-    @Public()
-    @Throttle({ default: { limit: 5, ttl: 60_000 } })
-    @Post('register')
-    @ApiOperation({ summary: 'ثبت‌نام فروشگاه جدید و مدیر آن' })
-    register(@Body() dto: RegisterDto) {
-        return tenantContext.asSystem(() => this.authService.register(dto)); // فروشگاه تازه ساخته می‌شود
     }
 
     @Public()

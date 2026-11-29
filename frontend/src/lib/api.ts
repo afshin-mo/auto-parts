@@ -90,5 +90,4 @@ export const api = {
   put: <T,>(path: string, body?: unknown) => request<T>('PUT', path, undefined, body ?? {}),
   del: <T,>(path: string) => request<T>('DELETE', path),
   login: (phone: string, password: string) => request<any>('POST', '/auth/login', undefined, { phone, password }, false),
-  register: (body: unknown) => request<any>('POST', '/auth/register', undefined, body, false),
 };

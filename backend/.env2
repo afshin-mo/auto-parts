@@ -1,0 +1,3 @@
+DATABASE_URL=postgresql://neondb_owner:npg_IFmLsDq97zJu@ep-restless-math-bge23766-pooler.c-9.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require 
+SUPER_ADMIN_PHONE=09188774305
+SUPER_ADMIN_PASSWORD='@Fshin8561269008'

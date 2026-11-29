@@ -171,7 +171,6 @@ const MOCK_BRANCHES = [{ id: 'br1', name: 'شعبه مرکزی', code: 'HQ', isD
 const mockUser = (db: any, extra: object = {}) => ({ id: 'u1', name: 'امین رضایی', phone: '09120000000', role: 'TENANT_ADMIN', roleName: null, tenantId: 't1', tenantName: db.tenant.name, tenantSlug: 'demo', planType: 'PRO', planStatus: 'ACTIVE', permissions: ['*'], allBranches: true, branches: MOCK_BRANCHES, defaultBranchId: 'br1', ...extra });
 R('GET', '/auth/me', ({ db }) => mockUser(db));
 R('POST', '/auth/login', ({ b, db }) => { if (b.password !== 'demo1234') throw new MockError('شماره موبایل یا رمز عبور اشتباه است', 401); return { accessToken: 'mock', refreshToken: 'mock', user: mockUser(db, { phone: b.phone }) }; });
-R('POST', '/auth/register', ({ b }) => ({ accessToken: 'mock', refreshToken: 'mock', user: mockUser({ tenant: { name: b.tenantName } }, { name: b.name, phone: b.phone, tenantName: b.tenantName, tenantSlug: b.tenantSlug, planType: 'FREE', planStatus: 'TRIAL', branches: [MOCK_BRANCHES[0]] }) }));
 R('POST', '/auth/change-password', () => ({ changed: true }));
 ['units', 'brands', 'categories', 'warehouses'].forEach((k) => {
   R('GET', `/${k}`, ({ db }) => db[k]);

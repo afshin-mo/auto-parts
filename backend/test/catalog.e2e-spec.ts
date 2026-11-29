@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
 import { tenantContext } from '../src/common/tenant-context';
+import { registerShop } from './helpers/register-shop';
 
 /**
  * کاتالوگ، جستجو و ورود فاکتور خرید با Postgres واقعی (بدون ماک). پیش‌نیاز مثل tenant-isolation.e2e-spec.ts:
@@ -33,8 +34,8 @@ const url = process.env.E2E_DATABASE_URL;
         app.useGlobalFilters(new AllExceptionsFilter());
         app.useGlobalInterceptors(new TransformInterceptor());
         await app.init();
-        const reg = await api().post('/api/v1/auth/register').send({ name: 'مدیر', phone: `0916${String(Date.now()).slice(-7)}`, password: 'secret123', tenantName: `کاتالوگ ${slug}`, tenantSlug: `cat-${slug}` });
-        token = reg.body.data.accessToken;
+        const reg = await registerShop(app, { name: 'مدیر', phone: `0916${String(Date.now()).slice(-7)}`, password: 'secret123', tenantName: `کاتالوگ ${slug}`, tenantSlug: `cat-${slug}` });
+        token = reg.accessToken;
     });
     afterAll(() => app?.close());
 

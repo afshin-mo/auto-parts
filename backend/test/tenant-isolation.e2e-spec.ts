@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
 import { tenantContext } from '../src/common/tenant-context';
+import { registerShop } from './helpers/register-shop';
 
 /**
  * ایزوله‌سازی فروشگاه‌ها با Postgres واقعی و RLS (بدون ماک).
@@ -35,9 +36,8 @@ const url = process.env.E2E_DATABASE_URL;
 
         for (const [i, k] of ['A', 'B'].entries()) {
             shops[k].phone = `0935${String(Date.now()).slice(-5)}${i}${k === 'A' ? 1 : 2}`;
-            const res = await api().post('/api/v1/auth/register').send({ name: `مدیر ${k}`, phone: shops[k].phone, password: 'secret123', tenantName: `فروشگاه ${k}`, tenantSlug: `iso-${slug}-${k.toLowerCase()}` });
-            expect([200, 201]).toContain(res.status);
-            shops[k].token = res.body.data.accessToken;
+            const res = await registerShop(app, { name: `مدیر ${k}`, phone: shops[k].phone, password: 'secret123', tenantName: `فروشگاه ${k}`, tenantSlug: `iso-${slug}-${k.toLowerCase()}` });
+            shops[k].token = res.accessToken;
         }
     });
     afterAll(() => app?.close());
