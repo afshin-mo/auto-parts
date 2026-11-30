@@ -8,11 +8,13 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { BranchCtx } from '../../common/decorators/branch.decorator';
 import { BranchContext } from '../../common/branch.context';
 import { Perm } from '../../common/decorators/permissions.decorator';
+import { Feature } from '../../common/decorators/feature.decorator';
 
 class RangeQuery { @IsDateString() @IsOptional() from?: string; @IsDateString() @IsOptional() to?: string; }
 
 @ApiTags('Withdrawals')
 @ApiBearerAuth()
+@Feature('withdrawals')
 @Controller('withdrawals')
 export class WithdrawalsController {
     constructor(private readonly service: WithdrawalsService) { }

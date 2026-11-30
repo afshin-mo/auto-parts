@@ -7,11 +7,12 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { effectivePermissions } from '../../common/permissions';
+import { enabledFeatures } from '../../common/features';
 
 type UserWithTenant = {
     id: string; name: string; phone: string; email: string | null; role: string; tenantId: string;
     allBranches: boolean; defaultBranchId: string | null;
-    tenant: { name: string; slug: string; planType: string; planStatus: string; trialEndDate: Date | null };
+    tenant: { name: string; slug: string; planType: string; planStatus: string; trialEndDate: Date | null; features: string[] };
     customRole?: { name: string; permissions: string[] } | null;
 };
 
@@ -56,6 +57,7 @@ export class AuthService {
             tenantSlug: user.tenant.slug,
             planType: user.tenant.planType,
             planStatus: user.tenant.planStatus,
+            features: enabledFeatures(user.tenant.features),
             trialEndDate: user.tenant.trialEndDate,
             roleName: user.customRole?.name ?? null,
             permissions: effectivePermissions(user.role, user.customRole?.permissions),

@@ -4,9 +4,11 @@ import { MoodianService } from './moodian.service';
 import { SyncDto, UpdateMoodianSettingsDto } from './dto/moodian.dto';
 import { TenantId } from '../../common/decorators/tenant-id.decorator';
 import { Perm } from '../../common/decorators/permissions.decorator';
+import { Feature } from '../../common/decorators/feature.decorator';
 
 @ApiTags('Moodian')
 @ApiBearerAuth()
+@Feature('moodian')
 @Controller('moodian')
 export class MoodianController {
     constructor(private readonly service: MoodianService) { }

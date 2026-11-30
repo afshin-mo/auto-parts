@@ -7,9 +7,11 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { BranchCtx } from '../../common/decorators/branch.decorator';
 import { BranchContext } from '../../common/branch.context';
 import { Perm } from '../../common/decorators/permissions.decorator';
+import { Feature } from '../../common/decorators/feature.decorator';
 
 @ApiTags('Proformas')
 @ApiBearerAuth()
+@Feature('proformas')
 @Controller('proformas')
 export class ProformasController {
     constructor(private readonly service: ProformasService) { }

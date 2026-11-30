@@ -5,12 +5,16 @@ import { ALL_BRANCHES, getBranchId, setBranchId } from './branch';
 export interface BranchInfo { id: string; name: string; code: string; isDefault?: boolean }
 export interface User {
   id: string; name: string; phone: string; email?: string; role: string; roleName?: string | null; tenantId: string; tenantName: string; tenantSlug: string; planType: string; planStatus: string;
+  /** امکانات روشنِ لایسنس؛ نبودنش (نسخه‌ی قدیمی سرور) یعنی همه روشن */
+  features?: string[];
   permissions: string[]; branches: BranchInfo[]; allBranches: boolean; defaultBranchId: string | null;
 }
 interface AuthCtx {
   user: User | null; loading: boolean; login: (p: string, pw: string) => Promise<void>; logout: () => void;
   /** آیا کاربر دست‌کم یکی از این مجوزها را دارد؟ */
-  has: (...perms: string[]) => boolean; refreshUser: () => Promise<void>;
+  has: (...perms: string[]) => boolean;
+  /** آیا این امکان در لایسنس فروشگاه روشن است؟ */
+  feature: (key: string) => boolean; refreshUser: () => Promise<void>;
   /** شعبه‌ی فعال: شناسه‌ی شعبه یا 'all' (همه‌ی شعبه‌های مجاز، فقط مشاهده) */
   branchId: string | null; branch: BranchInfo | null; setBranch: (id: string) => void;
 }
@@ -61,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // با عوض شدن شعبه همه‌ی داده‌ها باید دوباره از سرور بیایند؛ بارگذاری مجدد ساده‌ترین راه مطمئن است
     setBranch: (id) => { setBranchId(id); window.location.reload(); },
     login: async (p, pw) => accept((await api.login(p, pw)).data),
+    feature: (key) => !user?.features || user.features.includes(key),
     has: (...perms) => !!user && (user.role === 'SUPER_ADMIN' || user.permissions.includes('*') || perms.length === 0 || perms.some((p) => user.permissions.includes(p))),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

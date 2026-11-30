@@ -7,6 +7,7 @@ import { TenantId } from '../../common/decorators/tenant-id.decorator';
 import { BranchCtx } from '../../common/decorators/branch.decorator';
 import { BranchContext } from '../../common/branch.context';
 import { Perm } from '../../common/decorators/permissions.decorator';
+import { Feature } from '../../common/decorators/feature.decorator';
 
 class RangeQuery {
     @IsDateString() @IsOptional() from?: string;
@@ -28,24 +29,28 @@ export class ReportsController {
         return this.service.dashboard(t, ctx);
     }
 
+    @Feature('reports')
     @Get('sales')
     @Perm('reports.sales')
     sales(@TenantId() t: string, @BranchCtx() ctx: BranchContext, @Query() q: RangeQuery) {
         return this.service.salesSummary(t, ctx, q.from, q.to, q.groupBy);
     }
 
+    @Feature('reports')
     @Get('top-products')
     @Perm('reports.products')
     topProducts(@TenantId() t: string, @BranchCtx() ctx: BranchContext, @Query() q: RangeQuery) {
         return this.service.topProducts(t, ctx, q.from, q.to, q.limit);
     }
 
+    @Feature('reports')
     @Get('profit')
     @Perm('reports.profit')
     profit(@TenantId() t: string, @BranchCtx() ctx: BranchContext, @Query() q: RangeQuery) {
         return this.service.profit(t, ctx, q.from, q.to);
     }
 
+    @Feature('reports')
     @Get('product-movers')
     @Perm('reports.products')
     productMovers(@TenantId() t: string, @BranchCtx() ctx: BranchContext, @Query() q: RangeQuery) {
@@ -58,6 +63,7 @@ export class ReportsController {
         return this.service.debts(t);
     }
 
+    @Feature('reports')
     @Get('receivables')
     @Perm('reports.debts')
     receivables(@TenantId() t: string, @Query() q: RangeQuery) {

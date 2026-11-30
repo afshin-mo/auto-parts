@@ -1,9 +1,10 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
-import { CreatePlatformTenantDto, UpdateLicenseDto } from './dto/platform.dto';
-import { ResetPasswordDto } from '../users/dto/user.dto';
+import { ApplyPlanDto, CreatePaymentDto, CreatePlatformTenantDto, UpdateLicenseDto } from './dto/platform.dto';
+import { CreateUserDto, ResetPasswordDto, UpdateUserDto } from '../users/dto/user.dto';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { tenantContext } from '../../common/tenant-context';
 
 /** پنل مدیریت پلتفرم: فقط SUPER_ADMIN (RolesGuard)؛ کار بین‌فروشگاهی با نقش سیستمی انجام می‌شود */
@@ -13,6 +14,9 @@ import { tenantContext } from '../../common/tenant-context';
 @Controller('platform')
 export class PlatformController {
     constructor(private readonly service: PlatformService) { }
+
+    @Get('meta')
+    meta() { return this.service.meta(); }
 
     @Get('stats')
     stats() { return tenantContext.asSystem(() => this.service.stats()); }
@@ -31,8 +35,28 @@ export class PlatformController {
     @Patch('tenants/:id/license')
     updateLicense(@Param('id') id: string, @Body() dto: UpdateLicenseDto) { return tenantContext.asSystem(() => this.service.updateLicense(id, dto)); }
 
+    @Post('tenants/:id/apply-plan')
+    applyPlan(@Param('id') id: string, @Body() dto: ApplyPlanDto) { return tenantContext.asSystem(() => this.service.applyPlan(id, dto.planType)); }
+
+    @Get('tenants/:id/users')
+    listUsers(@Param('id') id: string) { return tenantContext.asSystem(() => this.service.listUsers(id)); }
+
+    @Post('tenants/:id/users')
+    createUser(@Param('id') id: string, @Body() dto: CreateUserDto) { return tenantContext.asSystem(() => this.service.createUser(id, dto)); }
+
+    @Patch('tenants/:id/users/:userId')
+    updateUser(@Param('id') id: string, @Param('userId') userId: string, @Body() dto: UpdateUserDto, @CurrentUser() actor: { id: string }) {
+        return tenantContext.asSystem(() => this.service.updateUser(id, actor.id, userId, dto));
+    }
+
     @Post('tenants/:id/users/:userId/reset-password')
     resetPassword(@Param('id') id: string, @Param('userId') userId: string, @Body() dto: ResetPasswordDto) {
         return tenantContext.asSystem(() => this.service.resetAdminPassword(id, userId, dto.password));
     }
+
+    @Get('tenants/:id/history')
+    history(@Param('id') id: string) { return tenantContext.asSystem(() => this.service.history(id)); }
+
+    @Post('tenants/:id/payments')
+    addPayment(@Param('id') id: string, @Body() dto: CreatePaymentDto) { return tenantContext.asSystem(() => this.service.addPayment(id, dto)); }
 }

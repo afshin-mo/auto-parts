@@ -27,7 +27,7 @@ interface Inv {
 
 export default function InvoiceView({ kind }: { kind: Kind }) {
   const { id } = useParams(); const nav = useNavigate(); const qc = useQueryClient();
-  const { has } = useAuth(); const { toast } = useUi();
+  const { has, feature } = useAuth(); const { toast } = useUi();
   const { data: inv, isLoading } = useQuery({ queryKey: ['invoice', kind, id], queryFn: async () => (await api.get<Inv>(`/${kind}/${id}`)).data });
   const { data: shop } = useQuery({ queryKey: ['tenant'], queryFn: async () => (await api.get<{ name: string; address?: string; phone?: string; city?: string }>('/tenants/current')).data });
   const regular = kind === 'sales' || kind === 'purchases';
@@ -121,7 +121,7 @@ export default function InvoiceView({ kind }: { kind: Kind }) {
         </div>
       </div>
 
-      {(kind === 'sales' || (isRet && inv.invoiceType === 'SALE_RETURN')) && <div className="no-print"><MoodianPanel inv={inv} onChanged={refresh} /></div>}
+      {feature('moodian') && (kind === 'sales' || (isRet && inv.invoiceType === 'SALE_RETURN')) && <div className="no-print"><MoodianPanel inv={inv} onChanged={refresh} /></div>}
 
       {hasReturns && (
         <section className="sheet no-print" style={{ marginTop: 16 }}>

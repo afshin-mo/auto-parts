@@ -14,7 +14,7 @@ import { fitCount } from '../lib/fit';
 import { ErrorBoundary } from './ErrorBoundary';
 
 /** corner: در نوار منوی اصلی نمی‌آید (آیکون گوشه‌ی هدر است) ولی در منوی «بیشتر»ِ موبایل هست */
-interface NavItem { to: string; label: string; icon: IconName; perms?: string[]; mobile?: boolean; corner?: boolean }
+interface NavItem { to: string; label: string; icon: IconName; perms?: string[]; feature?: string; mobile?: boolean; corner?: boolean }
 const NAV: NavItem[] = [
   { to: '/', label: 'میز کار', icon: 'gauge', mobile: true },
   { to: '/lookup', label: 'جستجوی قطعه', icon: 'search', perms: ['products.view'], mobile: true },
@@ -22,17 +22,17 @@ const NAV: NavItem[] = [
   { to: '/pos', label: 'فروش سریع', icon: 'receipt', perms: ['sales.create'] },
   { to: '/products', label: 'کالاها', icon: 'box', perms: ['products.view'], mobile: true },
   { to: '/inventory', label: 'انبار', icon: 'warehouse', perms: ['inventory.view'] },
-  { to: '/duplicates', label: 'کالاهای تکراری', icon: 'box', perms: ['inventory.adjust', 'products.delete'] },
+  { to: '/duplicates', label: 'کالاهای تکراری', icon: 'box', perms: ['inventory.adjust', 'products.delete'], feature: 'duplicates' },
   { to: '/purchases', label: 'خرید', icon: 'truck', perms: ['purchases.view'] },
   { to: '/parties', label: 'طرف‌حساب‌ها', icon: 'users', perms: ['parties.view'] },
   { to: '/debts', label: 'بدهکاران و بستانکاران', icon: 'clock', perms: ['reports.debts'] },
   { to: '/payments', label: 'دریافت و پرداخت', icon: 'wallet', perms: ['payments.view'] },
   { to: '/expenses', label: 'هزینه‌ها', icon: 'tag', perms: ['expenses.view'] },
-  { to: '/withdrawals', label: 'برداشت از حساب', icon: 'wallet', perms: ['withdrawals.view'] },
-  { to: '/checks', label: 'چک‌ها', icon: 'cheque', perms: ['checks.view'] },
-  { to: '/reports', label: 'گزارش‌ها', icon: 'chart', perms: ['reports.sales', 'reports.products', 'reports.profit', 'reports.debts'] },
+  { to: '/withdrawals', label: 'برداشت از حساب', icon: 'wallet', perms: ['withdrawals.view'], feature: 'withdrawals' },
+  { to: '/checks', label: 'چک‌ها', icon: 'cheque', perms: ['checks.view'], feature: 'checks' },
+  { to: '/reports', label: 'گزارش‌ها', icon: 'chart', perms: ['reports.sales', 'reports.products', 'reports.profit', 'reports.debts'], feature: 'reports' },
   { to: '/catalog', label: 'اطلاعات پایه', icon: 'car' },
-  { to: '/import', label: 'انتقال از نرم‌افزار قبلی', icon: 'upload', perms: ['data.import'] },
+  { to: '/import', label: 'انتقال از نرم‌افزار قبلی', icon: 'upload', perms: ['data.import'], feature: 'data_import' },
   { to: '/settings', label: 'تنظیمات', icon: 'cog', corner: true },
 ];
 
@@ -187,11 +187,11 @@ function GlobalSearch() {
 }
 
 export function Layout() {
-  const { user, logout, has } = useAuth();
+  const { user, logout, has, feature } = useAuth();
   const nav = useNavigate();
   const { pathname } = useLocation();
   const alsoSales = pathname.startsWith('/proformas') || pathname.startsWith('/returns');
-  const items = NAV.filter((n) => !n.perms || has(...n.perms));
+  const items = NAV.filter((n) => (!n.perms || has(...n.perms)) && (!n.feature || feature(n.feature)));
   useEffect(() => (user ? startAutoSync({ tenantId: user.tenantId, userId: user.id }) : undefined), [user]);
   return (
     <div className="app">

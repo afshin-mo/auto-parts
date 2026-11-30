@@ -6,8 +6,8 @@ export interface SmsSettings { provider: 'kavenegar' | 'smsir' | 'log'; sender: 
 export interface GatewaySettings { provider: 'zarinpal'; sandbox: boolean; enabled: boolean; hasMerchantId: boolean; callbackUrl: string; encryptionConfigured: boolean }
 
 export function useSmsSettings() {
-  const { has } = useAuth();
-  return useQuery({ queryKey: ['sms-settings'], enabled: has('sms.use'), queryFn: async () => (await api.get<SmsSettings>('/sms/settings')).data });
+  const { has, feature } = useAuth();
+  return useQuery({ queryKey: ['sms-settings'], enabled: has('sms.use') && feature('sms'), queryFn: async () => (await api.get<SmsSettings>('/sms/settings')).data });
 }
 export function useGatewaySettings() {
   const { has } = useAuth();

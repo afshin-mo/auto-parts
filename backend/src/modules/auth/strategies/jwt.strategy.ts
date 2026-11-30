@@ -28,7 +28,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         const user = await tenantContext.asSystem(() => this.prisma.user.findUnique({
             where: { id: payload.sub },
             include: {
-                tenant: { select: { isActive: true, planStatus: true, trialEndDate: true, subscriptionEnd: true } },
+                tenant: { select: { isActive: true, planStatus: true, trialEndDate: true, subscriptionEnd: true, features: true } },
                 customRole: { select: { permissions: true } },
                 branches: { select: { branchId: true } },
             },
@@ -44,6 +44,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
             phone: user.phone,
             role: user.role,
             tenantId: user.tenantId,
+            features: user.tenant.features, // خام؛ تفسیرش با enabledFeatures (لیست خالی = همه)
             planStatus: effectivePlanStatus(user.tenant), // پایان‌یافتن بازه‌ی لایسنس، دسترسی را می‌بندد
             // مجوزهای مؤثر (نقش دلخواه یا پیش‌فرض نقش سیستمی) و دسترسی شعبه‌ها
             permissions: effectivePermissions(user.role, user.customRole?.permissions),

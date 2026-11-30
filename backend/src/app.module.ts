@@ -44,6 +44,7 @@ import { RolesGuard } from './common/guards/roles.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
 import { BranchGuard } from './common/guards/branch.guard';
 import { AuditInterceptor } from './common/interceptors/audit.interceptor';
+import { FeatureGuard } from './common/guards/feature.guard';
 
 @Module({
     imports: [
@@ -62,13 +63,14 @@ import { AuditInterceptor } from './common/interceptors/audit.interceptor';
     ],
     controllers: [HealthController],
     providers: [
-        // ترتیب مهم است: محدودیت نرخ ← احراز هویت ← فروشگاه ← شعبه ← نقش (قدیمی) ← مجوز
+        // ترتیب مهم است: محدودیت نرخ ← احراز هویت ← فروشگاه ← شعبه ← نقش (قدیمی) ← مجوز ← امکان لایسنس
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: APP_GUARD, useClass: TenantGuard },
         { provide: APP_GUARD, useClass: BranchGuard },
         { provide: APP_GUARD, useClass: RolesGuard },
         { provide: APP_GUARD, useClass: PermissionsGuard },
+        { provide: APP_GUARD, useClass: FeatureGuard },
         { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
     ],
 })

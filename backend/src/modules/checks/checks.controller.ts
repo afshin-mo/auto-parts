@@ -9,6 +9,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { BranchCtx } from '../../common/decorators/branch.decorator';
 import { BranchContext } from '../../common/branch.context';
 import { Perm } from '../../common/decorators/permissions.decorator';
+import { Feature } from '../../common/decorators/feature.decorator';
 
 class DueQuery {
     @Type(() => Number) @IsInt() @Min(0) @Max(365) @IsOptional()
@@ -17,6 +18,7 @@ class DueQuery {
 
 @ApiTags('Checks')
 @ApiBearerAuth()
+@Feature('checks')
 @Controller('checks')
 export class ChecksController {
     constructor(private readonly checksService: ChecksService) { }

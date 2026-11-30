@@ -14,7 +14,7 @@ interface U { id: string; name: string; phone: string; role: string; roleId?: st
 const ASSIGN = ['TENANT_ADMIN', 'MANAGER', 'SALESMAN', 'ACCOUNTANT', 'WAREHOUSE'];
 
 export default function Settings() {
-  const { user, has } = useAuth(); const qc = useQueryClient(); const { toast } = useUi(); const admin = has('settings.manage'); const manageUsers = has('users.manage');
+  const { user, has, feature } = useAuth(); const qc = useQueryClient(); const { toast } = useUi(); const admin = has('settings.manage'); const manageUsers = has('users.manage');
   const t = useQuery({ queryKey: ['tenant'], queryFn: async () => (await api.get<Tenant>('/tenants/current')).data });
   const users = useQuery({ queryKey: ['users'], enabled: has('users.view'), queryFn: async () => (await api.get<U[]>('/users')).data });
   const roleList = useRoleList(manageUsers); const branchList = useBranchList();
@@ -89,7 +89,7 @@ export default function Settings() {
         </div>
       </div>
       {(has('branches.manage') || has('roles.manage')) && <div className="stack" style={{ marginTop: 16 }}>{has('branches.manage') && <BranchesCard maxBranches={t.data.maxBranches} />}{has('roles.manage') && <RolesCard />}</div>}
-      {admin && <div className="stack" style={{ marginTop: 16 }}><MoodianSettings /><SmsSettingsCard /></div>}
+      {admin && <div className="stack" style={{ marginTop: 16 }}>{feature('moodian') && <MoodianSettings />}{feature('sms') && <SmsSettingsCard />}</div>}
       {rp && <Modal size="sm" title={`رمز جدید برای ${rp.u.name}`} onClose={() => setRp(null)} footer={<><button className="btn btn--primary" disabled={rp.password.length < 6 || resetPw.isPending} onClick={() => resetPw.mutate()}>تنظیم رمز</button><button className="btn" onClick={() => setRp(null)}>انصراف</button></>}>
         <Field label="رمز جدید" hint="حداقل ۶ کاراکتر"><input className="input input--num" type="password" autoFocus value={rp.password} onChange={(e) => setRp({ ...rp, password: e.target.value })} /></Field></Modal>}
       {uf && <Modal size="sm" title={uf.u ? 'ویرایش نقش کاربر' : 'کاربر جدید'} onClose={() => setUf(null)} footer={<><button className="btn btn--primary" disabled={saveUser.isPending || !nu.name || (!uf.u && (!nu.phone || nu.password.length < 6))} onClick={() => { setErr(''); saveUser.mutate(); }}>ذخیره</button><button className="btn" onClick={() => setUf(null)}>انصراف</button></>}>

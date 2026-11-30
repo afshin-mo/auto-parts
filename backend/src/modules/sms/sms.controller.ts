@@ -5,9 +5,11 @@ import { InvoiceSmsDto, QuerySmsDto, RemindDto, TestSmsDto, UpdateSmsSettingsDto
 import { TenantId } from '../../common/decorators/tenant-id.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Perm } from '../../common/decorators/permissions.decorator';
+import { Feature } from '../../common/decorators/feature.decorator';
 
 @ApiTags('SMS')
 @ApiBearerAuth()
+@Feature('sms')
 @Controller('sms')
 export class SmsController {
     constructor(private readonly service: SmsService) { }

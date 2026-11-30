@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { Loading } from './components/ui';
 import { useAuth } from './lib/auth';
+import { Gate } from './components/FeatureGate';
 
 // هر صفحه یک chunk جدا؛ باندل اولیه فقط پوسته و ورود را دارد
 const Login = lazy(() => import('./pages/Login'));
@@ -43,17 +44,17 @@ export default function App() {
         <Route path="lookup" element={<Lookup />} />
         <Route path="pos" element={<QuickSale />} />
         <Route path="debts" element={<Debts />} />
-        <Route path="import" element={<ImportWizard />} />
+        <Route path="import" element={<Gate f="data_import"><ImportWizard /></Gate>} />
         <Route path="sales" element={<Sales kind="sales" />} />
         <Route path="sales/new" element={<InvoiceForm kind="sales" />} />
         <Route path="sales/:id" element={<InvoiceView kind="sales" />} />
-        <Route path="proformas" element={<Proformas />} />
-        <Route path="proformas/new" element={<InvoiceForm kind="proformas" />} />
-        <Route path="proformas/:id" element={<InvoiceView kind="proformas" />} />
+        <Route path="proformas" element={<Gate f="proformas"><Proformas /></Gate>} />
+        <Route path="proformas/new" element={<Gate f="proformas"><InvoiceForm kind="proformas" /></Gate>} />
+        <Route path="proformas/:id" element={<Gate f="proformas"><InvoiceView kind="proformas" /></Gate>} />
         <Route path="returns" element={<Returns />} />
         <Route path="returns/:id" element={<InvoiceView kind="returns" />} />
         <Route path="expenses" element={<Expenses />} />
-        <Route path="withdrawals" element={<Withdrawals />} />
+        <Route path="withdrawals" element={<Gate f="withdrawals"><Withdrawals /></Gate>} />
         <Route path="labels" element={<Labels />} />
         <Route path="purchases" element={<Sales kind="purchases" />} />
         <Route path="purchases/new" element={<InvoiceForm kind="purchases" />} />
@@ -61,10 +62,10 @@ export default function App() {
         <Route path="parties" element={<Parties />} />
         <Route path="parties/:id" element={<PartyStatement />} />
         <Route path="inventory" element={<Inventory />} />
-        <Route path="duplicates" element={<Duplicates />} />
+        <Route path="duplicates" element={<Gate f="duplicates"><Duplicates /></Gate>} />
         <Route path="payments" element={<Payments />} />
-        <Route path="checks" element={<Checks />} />
-        <Route path="reports" element={<Reports />} />
+        <Route path="checks" element={<Gate f="checks"><Checks /></Gate>} />
+        <Route path="reports" element={<Gate f="reports"><Reports /></Gate>} />
         <Route path="catalog" element={<Catalog />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

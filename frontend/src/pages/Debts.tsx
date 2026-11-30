@@ -21,7 +21,7 @@ const B: { key: keyof Buckets; label: string; color: string }[] = [
 const OVERDUE = [['', 'همه'], ['1', 'سررسید گذشته'], ['30', 'بیش از ۳۰ روز'], ['60', 'بیش از ۶۰ روز'], ['90', 'بیش از ۹۰ روز']];
 
 export default function Debts() {
-  const { has } = useAuth();
+  const { has, feature } = useAuth();
   const [side, setSide] = useState<'debtors' | 'creditors'>('debtors');
   const [q, setQ] = useState(''); const [minDays, setMinDays] = useState(''); const [remind, setRemind] = useState(false);
   const { data, isLoading } = useQuery({ queryKey: ['debts'], queryFn: async () => (await api.get<Debts>('/reports/debts')).data });
@@ -39,7 +39,7 @@ export default function Debts() {
   return (
     <>
       <PageHead title="بدهکاران و بستانکاران" sub="چه کسانی به ما بدهکارند و ما به چه کسانی؛ با سن بدهی (تقریبی، به روش اولین‌ورودی‌اولین‌خروجی)">
-        {isDebtors && has('sms.remind') && <button className="btn" onClick={() => setRemind(true)}>یادآوری با پیامک</button>}
+        {isDebtors && has('sms.remind') && feature('sms') && <button className="btn" onClick={() => setRemind(true)}>یادآوری با پیامک</button>}
         <button className="btn" onClick={exportXlsx}><Icon name="receipt" size={17} />خروجی اکسل</button>
       </PageHead>
 

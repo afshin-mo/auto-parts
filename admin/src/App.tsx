@@ -1,61 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError, api, hasSession, login, logout, setLogoutHandler, type Me, type Meta } from './api';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { api, hasSession, login, logout, setLogoutHandler, type Me, type Meta as PageMeta } from './api';
+import { Badge, Field, LicenseFields, PLAN_FA, STATUS_FA, emptyLicense, errText, fa, toPayload, type Meta, type Status, type Tenant } from './common';
+import Detail from './Detail';
 
-type Plan = 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE';
-type Status = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'CANCELLED';
-const PLAN_FA: Record<Plan, string> = { FREE: 'رایگان', BASIC: 'پایه', PRO: 'حرفه‌ای', ENTERPRISE: 'سازمانی' };
-const STATUS_FA: Record<Status, string> = { TRIAL: 'آزمایشی', ACTIVE: 'فعال', SUSPENDED: 'تعلیق', EXPIRED: 'منقضی', CANCELLED: 'لغو' };
-
-interface Admin { id: string; name: string; phone: string; isActive: boolean; lastLoginAt: string | null }
-interface Tenant {
-  id: string; name: string; slug: string; ownerName: string; ownerPhone: string;
-  planType: Plan; planStatus: Status; trialEndDate: string | null; subscriptionStart: string | null; subscriptionEnd: string | null;
-  maxProducts: number; maxUsers: number; maxBranches: number; features: string[]; lastLoginAt: string | null; createdAt: string;
-  usage?: { products: number; users: number; branches: number }; admins?: Admin[]; _count?: { users: number };
-}
 interface Stats { total: number; byStatus: Partial<Record<Status, number>> }
-
-const fa = (v: string | null) => (v ? new Date(v).toLocaleDateString('fa-IR') : '—');
-const toInput = (v: string | null) => (v ? new Date(v).toLocaleDateString('en-CA') : '');
-const fromInput = (d: string, endOfDay: boolean) => new Date(`${d}T${endOfDay ? '23:59:59' : '00:00:00'}`).toISOString();
-const errText = (e: unknown) => (e instanceof ApiError ? [e.message, ...(e.details ?? [])].join(' — ') : 'خطای ناشناخته');
-
-/* ---------- فرم لایسنس (برای ثبت و ویرایش) ---------- */
-interface LicenseForm { planType: Plan; planStatus: Status; trialEndDate: string; subscriptionStart: string; subscriptionEnd: string; maxProducts: string; maxUsers: string; maxBranches: string; features: string }
-const emptyLicense = (): LicenseForm => ({ planType: 'FREE', planStatus: 'TRIAL', trialEndDate: '', subscriptionStart: '', subscriptionEnd: '', maxProducts: '100', maxUsers: '3', maxBranches: '1', features: '' });
-const toForm = (t: Tenant): LicenseForm => ({
-  planType: t.planType, planStatus: t.planStatus, trialEndDate: toInput(t.trialEndDate), subscriptionStart: toInput(t.subscriptionStart), subscriptionEnd: toInput(t.subscriptionEnd),
-  maxProducts: String(t.maxProducts), maxUsers: String(t.maxUsers), maxBranches: String(t.maxBranches), features: t.features.join(', '),
-});
-const toPayload = (f: LicenseForm) => ({
-  planType: f.planType, planStatus: f.planStatus,
-  trialEndDate: f.trialEndDate ? fromInput(f.trialEndDate, true) : null,
-  subscriptionStart: f.subscriptionStart ? fromInput(f.subscriptionStart, false) : null,
-  subscriptionEnd: f.subscriptionEnd ? fromInput(f.subscriptionEnd, true) : null,
-  maxProducts: Number(f.maxProducts), maxUsers: Number(f.maxUsers), maxBranches: Number(f.maxBranches),
-  features: f.features.split(',').map((s) => s.trim()).filter(Boolean),
-});
-
-const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className="field"><span>{label}</span>{children}</label>;
-
-function LicenseFields({ v, set }: { v: LicenseForm; set: (v: LicenseForm) => void }) {
-  const up = (k: keyof LicenseForm) => (e: { target: { value: string } }) => set({ ...v, [k]: e.target.value });
-  return (
-    <div className="grid">
-      <Field label="پلن"><select value={v.planType} onChange={up('planType')}>{Object.entries(PLAN_FA).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Field>
-      <Field label="وضعیت"><select value={v.planStatus} onChange={up('planStatus')}>{Object.entries(STATUS_FA).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Field>
-      <Field label="پایان دوره‌ی آزمایشی"><input type="date" value={v.trialEndDate} onChange={up('trialEndDate')} /></Field>
-      <Field label="شروع اشتراک"><input type="date" value={v.subscriptionStart} onChange={up('subscriptionStart')} /></Field>
-      <Field label="پایان اشتراک (خالی = نامحدود)"><input type="date" value={v.subscriptionEnd} onChange={up('subscriptionEnd')} /></Field>
-      <Field label="سقف کالا"><input type="number" min={0} value={v.maxProducts} onChange={up('maxProducts')} /></Field>
-      <Field label="سقف کاربر"><input type="number" min={1} value={v.maxUsers} onChange={up('maxUsers')} /></Field>
-      <Field label="سقف شعبه"><input type="number" min={1} value={v.maxBranches} onChange={up('maxBranches')} /></Field>
-      <Field label="امکانات (با کاما جدا کنید)"><input value={v.features} onChange={up('features')} dir="ltr" /></Field>
-    </div>
-  );
-}
-
-const Badge = ({ s }: { s: Status }) => <span className={`badge ${s.toLowerCase()}`}>{STATUS_FA[s]}</span>;
 
 /* ---------- ورود ---------- */
 function Login({ onDone }: { onDone: (m: Me) => void }) {
@@ -78,7 +26,7 @@ function Login({ onDone }: { onDone: (m: Me) => void }) {
 
 /* ---------- فهرست فروشگاه‌ها ---------- */
 function List({ open, create }: { open: (id: string) => void; create: () => void }) {
-  const [rows, setRows] = useState<Tenant[]>([]); const [meta, setMeta] = useState<Meta>(); const [stats, setStats] = useState<Stats>();
+  const [rows, setRows] = useState<Tenant[]>([]); const [meta, setMeta] = useState<PageMeta>(); const [stats, setStats] = useState<Stats>();
   const [search, setSearch] = useState(''); const [page, setPage] = useState(1); const [err, setErr] = useState('');
   useEffect(() => {
     const t = setTimeout(() => {
@@ -123,17 +71,16 @@ function List({ open, create }: { open: (id: string) => void; create: () => void
 }
 
 /* ---------- ثبت فروشگاه ---------- */
-function Create({ done, back }: { done: (id: string) => void; back: () => void }) {
+function Create({ meta, done, back }: { meta: Meta; done: (id: string) => void; back: () => void }) {
   const [f, setF] = useState({ tenantName: '', tenantSlug: '', name: '', phone: '', email: '', password: '' });
-  const [withLicense, setWithLicense] = useState(false); const [lic, setLic] = useState(emptyLicense());
+  const [withLicense, setWithLicense] = useState(false); const [lic, setLic] = useState(() => emptyLicense(meta));
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const up = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setErr('');
     try {
       const body = { ...f, email: f.email || undefined, ...(withLicense ? { license: toPayload(lic) } : {}) };
-      const r = await api<Tenant>('POST', '/platform/tenants', body);
-      done(r.data.id);
+      done((await api<Tenant>('POST', '/platform/tenants', body)).data.id);
     } catch (x) { setErr(errText(x)); } finally { setBusy(false); }
   };
   return (
@@ -147,71 +94,11 @@ function Create({ done, back }: { done: (id: string) => void; back: () => void }
         <Field label="ایمیل (اختیاری)"><input type="email" value={f.email} onChange={up('email')} dir="ltr" /></Field>
         <Field label="رمز اولیه (حداقل ۶ کاراکتر)"><input type="text" value={f.password} onChange={up('password')} dir="ltr" minLength={6} required /></Field>
       </div>
-      <label className="check"><input type="checkbox" checked={withLicense} onChange={(e) => setWithLicense(e.target.checked)} /> تعیین لایسنس (وگرنه آزمایشی ۳۰ روزه)</label>
-      {withLicense && <LicenseFields v={lic} set={setLic} />}
+      <label className="check"><input type="checkbox" checked={withLicense} onChange={(e) => setWithLicense(e.target.checked)} /> تعیین لایسنس و امکانات (وگرنه آزمایشی ۳۰ روزه با همه‌ی امکانات)</label>
+      {withLicense && <LicenseFields v={lic} set={setLic} meta={meta} />}
       {err && <p className="err">{err}</p>}
       <div className="bar"><button disabled={busy}>{busy ? '...' : 'ثبت'}</button><button type="button" className="ghost" onClick={back}>انصراف</button></div>
     </form>
-  );
-}
-
-/* ---------- جزئیات و لایسنس ---------- */
-function Detail({ id, back }: { id: string; back: () => void }) {
-  const [t, setT] = useState<Tenant>(); const [form, setForm] = useState<LicenseForm>();
-  const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const [pw, setPw] = useState<Record<string, string>>({});
-  const apply = (x: Tenant) => { setT(x); setForm(toForm(x)); };
-  useEffect(() => { api<Tenant>('GET', `/platform/tenants/${id}`).then((r) => apply(r.data)).catch((e) => setErr(errText(e))); }, [id]);
-
-  const patch = useCallback(async (body: object, okMsg: string) => {
-    setBusy(true); setErr(''); setMsg('');
-    try { apply((await api<Tenant>('PATCH', `/platform/tenants/${id}/license`, body)).data); setMsg(okMsg); }
-    catch (x) { setErr(errText(x)); } finally { setBusy(false); }
-  }, [id]);
-
-  const extend = (days: number) => {
-    if (!t) return;
-    const base = t.subscriptionEnd && new Date(t.subscriptionEnd) > new Date() ? new Date(t.subscriptionEnd) : new Date();
-    base.setDate(base.getDate() + days);
-    patch({ planStatus: 'ACTIVE', subscriptionStart: t.subscriptionStart ?? new Date().toISOString(), subscriptionEnd: base.toISOString() }, `اشتراک تا ${fa(base.toISOString())} تمدید شد`);
-  };
-  const resetPw = async (userId: string) => {
-    setErr(''); setMsg('');
-    try { await api('POST', `/platform/tenants/${id}/users/${userId}/reset-password`, { password: pw[userId] }); setMsg('رمز تغییر کرد'); setPw({ ...pw, [userId]: '' }); }
-    catch (x) { setErr(errText(x)); }
-  };
-
-  if (!t || !form) return <>{err ? <p className="err">{err}</p> : <p className="muted">در حال بارگذاری…</p>}<button className="ghost" onClick={back}>بازگشت</button></>;
-  return (
-    <>
-      <div className="bar"><button className="ghost" onClick={back}>← فهرست</button><h2>{t.name} <Badge s={t.planStatus} /></h2></div>
-      <div className="card">
-        <p className="muted" dir="ltr">{t.slug} · ثبت: {fa(t.createdAt)} · آخرین ورود: {fa(t.lastLoginAt)}</p>
-        <p>مصرف: {t.usage?.products} کالا از {t.maxProducts} · {t.usage?.users} کاربر از {t.maxUsers} · {t.usage?.branches} شعبه از {t.maxBranches}</p>
-        <div className="bar">
-          {t.planStatus === 'SUSPENDED' ? <button disabled={busy} onClick={() => patch({ planStatus: 'ACTIVE' }, 'فعال شد')}>فعال‌سازی</button>
-            : <button disabled={busy} className="danger" onClick={() => confirm('فروشگاه تعلیق شود؟ کاربران فوراً دسترسی‌شان را از دست می‌دهند.') && patch({ planStatus: 'SUSPENDED' }, 'تعلیق شد')}>تعلیق</button>}
-          <button disabled={busy} onClick={() => extend(30)}>تمدید ۳۰ روزه</button>
-          <button disabled={busy} onClick={() => extend(365)}>تمدید یک‌ساله</button>
-        </div>
-      </div>
-      <form className="card" onSubmit={(e) => { e.preventDefault(); patch(toPayload(form), 'لایسنس ذخیره شد'); }}>
-        <h3>لایسنس</h3>
-        <LicenseFields v={form} set={setForm} />
-        <div className="bar"><button disabled={busy}>ذخیره</button></div>
-      </form>
-      <div className="card">
-        <h3>مدیران فروشگاه</h3>
-        {t.admins?.map((a) => (
-          <div className="row" key={a.id}>
-            <span>{a.name} <small dir="ltr">{a.phone}</small></span>
-            <input type="text" placeholder="رمز جدید" dir="ltr" value={pw[a.id] ?? ''} onChange={(e) => setPw({ ...pw, [a.id]: e.target.value })} />
-            <button type="button" disabled={(pw[a.id] ?? '').length < 6} onClick={() => resetPw(a.id)}>تغییر رمز</button>
-          </div>
-        ))}
-      </div>
-      {msg && <p className="ok">{msg}</p>}{err && <p className="err">{err}</p>}
-    </>
   );
 }
 
@@ -221,16 +108,20 @@ type Route = { name: 'list' } | { name: 'new' } | { name: 'tenant'; id: string }
 export default function App() {
   const [me, setMe] = useState<Me | null>(() => { try { return hasSession() ? JSON.parse(sessionStorage.getItem('adm.me') ?? 'null') : null; } catch { return null; } });
   const [route, setRoute] = useState<Route>({ name: 'list' });
-  const out = useCallback(() => { logout(); sessionStorage.removeItem('adm.me'); setMe(null); }, []);
+  const [meta, setMeta] = useState<Meta>(); const [metaErr, setMetaErr] = useState('');
+  const out = useCallback(() => { logout(); sessionStorage.removeItem('adm.me'); setMe(null); setMeta(undefined); }, []);
   useEffect(() => setLogoutHandler(out), [out]);
+  // فهرست امکانات و قالب پلن‌ها از سرور می‌آید تا با بکند همیشه یکی باشد
+  useEffect(() => { if (me) api<Meta>('GET', '/platform/meta').then((r) => setMeta(r.data)).catch((e) => setMetaErr(errText(e))); }, [me]);
 
   if (!me) return <main><Login onDone={(m) => { sessionStorage.setItem('adm.me', JSON.stringify(m)); setMe(m); }} /></main>;
   return (
     <main>
       <header><b>مدیریت پلتفرم</b><span>{me.name}</span><button className="ghost" onClick={out}>خروج</button></header>
+      {metaErr && <p className="err">{metaErr}</p>}
       {route.name === 'list' && <List open={(id) => setRoute({ name: 'tenant', id })} create={() => setRoute({ name: 'new' })} />}
-      {route.name === 'new' && <Create done={(id) => setRoute({ name: 'tenant', id })} back={() => setRoute({ name: 'list' })} />}
-      {route.name === 'tenant' && <Detail id={route.id} back={() => setRoute({ name: 'list' })} />}
+      {meta && route.name === 'new' && <Create meta={meta} done={(id) => setRoute({ name: 'tenant', id })} back={() => setRoute({ name: 'list' })} />}
+      {meta && route.name === 'tenant' && <Detail id={route.id} meta={meta} back={() => setRoute({ name: 'list' })} />}
     </main>
   );
 }
