@@ -77,6 +77,7 @@ export default function Parties() {
             { key: 'm', title: 'تماس', render: (r) => <span className="ltr">{r.mobile || r.phone || '—'}</span> },
             { key: 'b', title: cust ? 'مانده (بدهکار +)' : 'مانده (بدهکاریم +)', num: true, render: (r) => r.currentBalance === 0 ? <span className="muted">—</span> : <span className={`strong ${r.currentBalance > 0 ? 't-neg' : 't-pos'}`}>{fmtMoney(Math.abs(r.currentBalance))} {r.currentBalance < 0 && <Stamp tone="green">بستانکار</Stamp>}</span> },
             { key: 'a', title: '', className: 'actions', render: (r) => <span onClick={(e) => e.stopPropagation()}>
+              <button className="btn btn--sm" onClick={() => nav(`/parties/${r.id}`)}><Icon name="receipt" size={15} />صورت‌حساب</button>{' '}
               {has('parties.edit') && <button className="btn btn--sm btn--icon" onClick={() => setForm({ p: r })}><Icon name="edit" size={15} /></button>}{' '}
               {has('parties.delete') && <button className="btn btn--sm btn--icon btn--danger" onClick={async () => { if (await confirm(`«${r.name}» حذف شود؟`, { danger: true, ok: 'حذف' })) del.mutate(r.id); }}><Icon name="trash" size={15} /></button>}</span> },
           ]} />

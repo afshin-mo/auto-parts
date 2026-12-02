@@ -345,18 +345,31 @@ button.lane { background: transparent; border: 0; font: inherit; font-weight: 50
   .pos__side { position: static; }
 }
 @media (max-width: 800px) {
-  .gantry__panel { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
-  .gsearch { order: 3; max-width: none; flex-basis: 100%; }
+  /* هدر تک‌ردیفه: لوگو + شعبه + کاربر. جستجوی هدر حذف است چون تب «جستجوی قطعه»ِ پایین همان کار را می‌کند */
+  .gantry { padding: 8px 10px 0; }
+  .gantry__panel { flex-wrap: nowrap; gap: 8px; padding: 6px 10px; }
+  .gsearch { display: none; }
+  .brand { flex: 1; min-width: 0; gap: 8px; }
+  .brand__plate { width: 36px; height: 36px; } .brand__plate svg { width: 20px; height: 20px; }
+  .brand__name { font-size: 20px; } .brand__shop { display: none; }
   .gmeta, .hide-sm { display: none; }
+  .userchip { gap: 2px; } .branchchip { height: 34px; } .branchchip select { max-width: 112px; }
   .g2, .g3, .split { grid-template-columns: minmax(0, 1fr); } .span2 { grid-column: auto; }
   .marker h1 { font-size: 28px; }
   .auth { grid-template-columns: 1fr; } .auth__sign { display: none; }
   .signs { grid-template-columns: minmax(0, 1fr); }
   .tabs { overflow-x: auto; } .tab { flex: none; white-space: nowrap; }
+  /* کارت‌های خلاصه‌ی فشرده (صورت‌حساب): دوتا‌دوتا به‌جای ستون بلند */
+  .signs--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .signs--2 .sign__value { font-size: 20px; }
+  .signs--2 .sign:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .sign__in { min-width: 0; } .sign__value { font-size: 28px; overflow-wrap: anywhere; }
   .invoice { padding: 16px; } .invoice__top { flex-direction: column; }
-  .page { padding: 16px 12px 50px; }
+  .page { padding: 14px 12px calc(88px + env(safe-area-inset-bottom)); }
 }
+.print-only { display: none; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.totals .prevbal { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line-strong); }
+@media (max-width: 520px) { .brand__name { display: none; } } /* جا برای شعبه و کاربر؛ آرم می‌ماند */
 /* ── شعبه، نوار پایین موبایل و کارت‌شدن جدول‌ها ── */
 .branchchip { display: inline-flex; align-items: center; gap: 6px; background: var(--reflect); border: 2px solid var(--reflect-d); color: var(--asphalt); border-radius: 6px; padding: 0 8px; height: 38px; font-weight: 700; white-space: nowrap; }
 .branchchip select { border: 0; background: transparent; font: inherit; font-weight: 700; color: inherit; max-width: 170px; cursor: pointer; outline: none; }
@@ -401,6 +414,7 @@ button.lane { background: transparent; border: 0; font: inherit; font-weight: 50
   body { background: #fff; }
   .gantry, .lanes, .page__head, .no-print, .toasts { display: none !important; }
   .page { padding: 0; max-width: none; }
+  .print-only { display: block !important; }
   /* فاکتور فشرده: روی یک برگ A4 جا شود */
   html, body { font-size: 11px; line-height: 1.45; }
   .invoice { border: 0; padding: 0; }

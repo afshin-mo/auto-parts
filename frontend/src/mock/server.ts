@@ -243,12 +243,30 @@ R('GET', '/parties/:id', ({ db, p }) => { const x = db.parties.find((y: any) => 
 R('POST', '/parties', ({ b, db }) => { const n = db.parties.filter((p: any) => p.partyType === b.partyType).length + 1; const p = { id: id('pt'), code: `${b.partyType === 'CUSTOMER' ? 'C' : 'S'}-${String(n).padStart(4, '0')}`, currentBalance: 0, isActive: true, ...b }; db.parties.push(p); return p; });
 R('PATCH', '/parties/:id', ({ b, db, p }) => Object.assign(db.parties.find((x: any) => x.id === p[0]), b));
 R('DELETE', '/parties/:id', ({ db, p }) => { if (db.invoices.some((i: any) => i.partyId === p[0]) || db.payments.some((i: any) => i.partyId === p[0])) throw new MockError('این طرف حساب فاکتور، پرداخت یا چک دارد؛ به‌جای حذف، آن را غیرفعال کنید', 409); db.parties = db.parties.filter((x: any) => x.id !== p[0]); return {}; });
-R('GET', '/parties/:id/statement', ({ db, p }) => {
-  const party = db.parties.find((x: any) => x.id === p[0]); const cust = party.partyType === 'CUSTOMER';
+// دفتر حساب یک طرف‌حساب (مشترک بین صورت‌حساب و مانده‌ی قبل از فاکتور)
+const ledgerOf = (db: any, party: any) => {
+  const cust = party.partyType === 'CUSTOMER';
   const base = cust ? 'SALE' : 'PURCHASE', back = cust ? 'SALE_RETURN' : 'PURCHASE_RETURN';
-  const rows = [...db.invoices.filter((i: any) => i.partyId === party.id && i.status !== 'CANCELLED' && [base, back].includes(i.invoiceType)).map((i: any) => { const r = i.invoiceType === back; return { kind: 'INVOICE', id: i.id, date: i.date, ref: i.invoiceNumber, description: r ? (cust ? 'برگشت از فروش' : 'برگشت از خرید') : cust ? 'فاکتور فروش' : 'فاکتور خرید', debit: r ? 0 : i.totalAmount, credit: r ? i.totalAmount : 0 }; }),
+  const rows = [...db.invoices.filter((i: any) => i.partyId === party.id && i.status !== 'CANCELLED' && [base, back].includes(i.invoiceType)).map((i: any) => { const r = i.invoiceType === back; return { kind: 'INVOICE', id: i.id, date: i.date, ref: i.invoiceNumber, items: (i.items ?? []).map((x: any) => ({ name: x.productName, quantity: x.quantity })), description: r ? (cust ? 'برگشت از فروش' : 'برگشت از خرید') : cust ? 'فاکتور فروش' : 'فاکتور خرید', debit: r ? 0 : i.totalAmount, credit: r ? i.totalAmount : 0 }; }),
     ...db.payments.filter((x: any) => x.partyId === party.id).map((x: any) => { const reduces = cust ? x.direction === 'RECEIVED' : x.direction === 'PAID'; return { kind: 'PAYMENT', id: x.id, date: x.date, ref: x.reference ?? '', description: `${reduces ? (cust ? 'دریافت' : 'پرداخت') : 'بازپرداخت'} (${x.method})`, debit: reduces ? 0 : x.amount, credit: reduces ? x.amount : 0 }; })].sort((a, b) => a.date.localeCompare(b.date));
-  let bal = 0; return { party, currentBalance: party.currentBalance, entries: rows.map((r) => ({ ...r, balance: (bal += r.debit - r.credit) })) };
+  let bal = 0; return rows.map((r) => ({ ...r, balance: (bal += r.debit - r.credit) }));
+};
+R('GET', '/parties/:id/statement', ({ db, p, q }) => {
+  const party = db.parties.find((x: any) => x.id === p[0]); const all = ledgerOf(db, party);
+  const start = q.from ? new Date(`${q.from}T00:00:00`) : null, end = q.to ? new Date(`${q.to}T23:59:59`) : null;
+  let entries = all;
+  if (start || end) {
+    const before = start ? all.filter((e: any) => new Date(e.date) < start) : [];
+    const opening = before.length ? before[before.length - 1].balance : 0;
+    entries = all.filter((e: any) => (!start || new Date(e.date) >= start) && (!end || new Date(e.date) <= end));
+    if (start) entries = [{ kind: 'OPENING', id: 'range-opening', date: start.toISOString(), ref: '', description: 'مانده‌ی ابتدای دوره', debit: Math.max(opening, 0), credit: Math.max(-opening, 0), balance: opening }, ...entries];
+  }
+  return { party, currentBalance: party.currentBalance, range: { from: q.from ?? null, to: q.to ?? null }, entries };
+});
+R('GET', '/parties/:id/balance-before', ({ db, p, q }) => {
+  const party = db.parties.find((x: any) => x.id === p[0]); const ledger = ledgerOf(db, party);
+  const i = ledger.findIndex((e: any) => e.kind === 'INVOICE' && e.id === q.invoiceId);
+  return { partyType: party.partyType, inLedger: i >= 0, previousBalance: i >= 0 ? (i > 0 ? ledger[i - 1].balance : 0) : ledger.length ? ledger[ledger.length - 1].balance : 0 };
 });
 
 // فاکتور

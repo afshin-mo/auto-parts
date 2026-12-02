@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { Prisma, PartyType } from '@prisma/client';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { CreatePartyDto } from './dto/create-party.dto';
@@ -120,19 +120,52 @@ export class PartiesService {
         };
     }
 
-    /** صورت‌حساب: فاکتورها و پرداخت‌ها به ترتیب تاریخ با مانده‌ی جاری */
-    async getStatement(tenantId: string, partyId: string) {
+    /**
+     * صورت‌حساب: فاکتورها (همراه اقلام) و پرداخت‌ها به ترتیب تاریخ با مانده‌ی جاری.
+     * با from/to فقط گردش همان بازه می‌آید و ردیف «مانده‌ی ابتدای دوره» اول آن می‌نشیند؛ مانده‌ها همچنان از کل دفتر محاسبه شده‌اند.
+     */
+    async getStatement(tenantId: string, partyId: string, from?: string, to?: string) {
         const party = await this.prisma.party.findFirst({ where: { id: partyId, tenantId } });
         if (!party) throw new NotFoundException('طرف حساب پیدا نشد');
-        const entries = await this.buildLedger(tenantId, party);
+        const all = await this.buildLedger(tenantId, party, true);
+        const start = from ? this.parseDay(from, false) : null, end = to ? this.parseDay(to, true) : null;
+        let entries = all;
+        if (start || end) {
+            const before = start ? all.filter((e) => e.date < start) : [];
+            const opening = before.length ? before[before.length - 1].balance : 0;
+            entries = all.filter((e) => (!start || e.date >= start) && (!end || e.date <= end));
+            if (start) {
+                entries = [{
+                    kind: 'OPENING' as const, id: 'range-opening', date: start, ref: '', description: 'مانده‌ی ابتدای دوره',
+                    debit: opening > 0 ? opening : 0, credit: opening < 0 ? -opening : 0, balance: opening,
+                } as (typeof all)[number], ...entries];
+            }
+        }
         return {
             party: { id: party.id, name: party.name, code: party.code, partyType: party.partyType },
-            currentBalance: Number(party.currentBalance),
+            currentBalance: Number(party.currentBalance), range: { from: from ?? null, to: to ?? null },
             entries,
         };
     }
 
-    private async buildLedger(tenantId: string, party: { id: string; partyType: PartyType; openingBalance: Prisma.Decimal; createdAt: Date }) {
+    /** مانده‌ی حساب درست پیش از ثبت یک فاکتور (برای چاپ روی فاکتور). فاکتورِ خارج از دفتر (پیش‌فاکتور/لغوشده): مانده‌ی فعلی */
+    async getBalanceBefore(tenantId: string, partyId: string, invoiceId: string) {
+        const party = await this.prisma.party.findFirst({ where: { id: partyId, tenantId } });
+        if (!party) throw new NotFoundException('طرف حساب پیدا نشد');
+        const ledger = await this.buildLedger(tenantId, party);
+        const i = ledger.findIndex((e) => e.kind === 'INVOICE' && e.id === invoiceId);
+        const previousBalance = i >= 0 ? (i > 0 ? ledger[i - 1].balance : 0) : ledger.length ? ledger[ledger.length - 1].balance : 0;
+        return { partyType: party.partyType, inLedger: i >= 0, previousBalance };
+    }
+
+    private parseDay(v: string, endOfDay: boolean) {
+        const d = new Date(v);
+        if (!/^\d{4}-\d{2}-\d{2}/.test(v) || isNaN(d.getTime())) throw new BadRequestException('تاریخ نامعتبر است (قالب YYYY-MM-DD)');
+        d.setHours(endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0);
+        return d;
+    }
+
+    private async buildLedger(tenantId: string, party: { id: string; partyType: PartyType; openingBalance: Prisma.Decimal; createdAt: Date }, withItems = false) {
         const partyId = party.id, partyType = party.partyType;
         const cust = partyType === 'CUSTOMER';
         const baseType = cust ? 'SALE' : 'PURCHASE';
@@ -140,19 +173,20 @@ export class PartiesService {
         const [invoices, payments] = await this.prisma.$transaction(async (tx) => [
             await tx.invoice.findMany({
                 where: { tenantId, partyId, invoiceType: { in: [baseType, retType] }, deletedAt: null, status: { not: 'CANCELLED' } },
-                select: { id: true, invoiceNumber: true, invoiceType: true, date: true, totalAmount: true },
+                select: { id: true, invoiceNumber: true, invoiceType: true, date: true, createdAt: true, totalAmount: true, ...(withItems ? { items: { select: { productName: true, quantity: true } } } : {}) },
             }),
             await tx.payment.findMany({
                 where: { tenantId, partyId },
-                select: { id: true, date: true, amount: true, method: true, direction: true, reference: true, notes: true },
+                select: { id: true, date: true, createdAt: true, amount: true, method: true, direction: true, reference: true, notes: true },
             }),
         ] as const);
 
         const rows = [
             ...invoices.map((i) => {
                 const isRet = i.invoiceType === retType;
+                const items = withItems ? ((i as { items?: { productName: string; quantity: Prisma.Decimal }[] }).items ?? []).map((x) => ({ name: x.productName, quantity: Number(x.quantity) })) : undefined;
                 return {
-                    kind: 'INVOICE' as const, id: i.id, date: i.date, ref: i.invoiceNumber,
+                    kind: 'INVOICE' as const, id: i.id, date: i.date, createdAt: i.createdAt, ref: i.invoiceNumber, items,
                     description: isRet ? (cust ? 'برگشت از فروش' : 'برگشت از خرید') : cust ? 'فاکتور فروش' : 'فاکتور خرید',
                     debit: isRet ? 0 : Number(i.totalAmount), credit: isRet ? Number(i.totalAmount) : 0,
                 };
@@ -162,12 +196,12 @@ export class PartiesService {
                 const reduces = cust ? p.direction === 'RECEIVED' : p.direction === 'PAID';
                 const label = reduces ? (cust ? 'دریافت' : 'پرداخت') : 'بازپرداخت';
                 return {
-                    kind: 'PAYMENT' as const, id: p.id, date: p.date, ref: p.reference ?? '',
+                    kind: 'PAYMENT' as const, id: p.id, date: p.date, createdAt: p.createdAt, ref: p.reference ?? '',
                     description: `${label} (${p.method})${p.notes ? ' - ' + p.notes : ''}`,
                     method: p.method, debit: reduces ? 0 : Number(p.amount), credit: reduces ? Number(p.amount) : 0,
                 };
             }),
-        ].sort((a, b) => a.date.getTime() - b.date.getTime());
+        ].sort((a, b) => a.date.getTime() - b.date.getTime() || a.createdAt.getTime() - b.createdAt.getTime()); // هم‌تاریخ‌ها به‌ترتیب زمان ثبت
 
         const opening = Number(party.openingBalance);
         if (opening !== 0) {
@@ -177,7 +211,7 @@ export class PartiesService {
             } as (typeof rows)[number]);
         }
         let balance = 0;
-        return rows.map((r) => {
+        return rows.map(({ createdAt: _createdAt, ...r }) => {
             balance += r.debit - r.credit;
             return { ...r, balance };
         });

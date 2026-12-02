@@ -47,6 +47,11 @@ export default function InvoiceView({ kind }: { kind: Kind }) {
   const convert = useMutation({ mutationFn: async () => (await api.post<{ id: string }>(`/proformas/${id}/convert`, { paidAmount: Number(amount || 0), paymentMethod: method, date: pdate })).data,
     onSuccess: (s) => { toast('به فاکتور فروش تبدیل شد'); refresh(); nav(`/sales/${s.id}`); }, onError: (e: ApiError) => toast(e.message, 'error') });
 
+  // مانده‌ی حساب طرف‌حساب پیش از این فاکتور (برای نمایش و چاپ روی فاکتور)
+  const bb = useQuery({
+    queryKey: ['balance-before', id], enabled: !!inv?.party && kind !== 'returns' && inv?.status !== 'CANCELLED',
+    queryFn: async () => (await api.get<{ inLedger: boolean; previousBalance: number }>(`/parties/${inv!.party!.id}/balance-before`, { invoiceId: id })).data,
+  });
   if (isLoading || !inv) return <Loading />;
   const isPf = kind === 'proformas', isRet = kind === 'returns';
   const saleSide = kind === 'sales' || isPf || inv.invoiceType === 'SALE_RETURN';
@@ -117,6 +122,17 @@ export default function InvoiceView({ kind }: { kind: Kind }) {
             <div className="grand"><span>{isRet ? 'مبلغ برگشتی' : 'مبلغ کل'}</span><span className="num">{fmtMoney(inv.totalAmount)}</span></div>
             {!isPf && <><div><span>{isRet ? 'بازپرداخت‌شده' : 'پرداخت‌شده'}</span><b className="num t-pos">{fmtMoney(inv.paidAmount)}</b></div>
               <div><span>{isRet ? 'کسر از مانده حساب' : 'مانده'}</span><b className={`num ${!isRet && inv.remainingAmount > 0 ? 't-neg' : ''}`}>{fmtMoney(inv.remainingAmount)}</b></div></>}
+            {/* بدهکار/بستانکار از دید طرف‌حساب: مشتریِ دارای مانده‌ی مثبت بدهکار است؛ تأمین‌کننده‌ای که ما به او بدهکاریم بستانکار */}
+            {bb.data && !isRet && !cancelled && (() => {
+              const side = (b: number) => (b === 0 ? '' : (b > 0) === saleSide ? 'بدهکار' : 'بستانکار');
+              const prev = bb.data.previousBalance, after = prev + inv.remainingAmount;
+              return bb.data.inLedger
+                ? <>
+                  <div className="prevbal"><span>مانده‌ی قبلی حساب</span><b className="num">{fmtMoney(Math.abs(prev))} <small>{side(prev)}</small></b></div>
+                  <div><span>مانده‌ی کل حساب (با این فاکتور)</span><b className={`num ${after > 0 && saleSide ? 't-neg' : ''}`}>{fmtMoney(Math.abs(after))} <small>{side(after)}</small></b></div>
+                </>
+                : <div className="prevbal"><span>مانده‌ی فعلی حساب</span><b className="num">{fmtMoney(Math.abs(prev))} <small>{side(prev)}</small></b></div>;
+            })()}
           </div>
         </div>
       </div>

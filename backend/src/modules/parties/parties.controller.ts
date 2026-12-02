@@ -41,8 +41,15 @@ export class PartiesController {
     @Get(':id/statement')
     @Perm('parties.view')
     @ApiOperation({ summary: 'صورت‌حساب طرف حساب' })
-    getStatement(@TenantId() tenantId: string, @Param('id') id: string) {
-        return this.partiesService.getStatement(tenantId, id);
+    getStatement(@TenantId() tenantId: string, @Param('id') id: string, @Query('from') from?: string, @Query('to') to?: string) {
+        return this.partiesService.getStatement(tenantId, id, from, to);
+    }
+
+    @Get(':id/balance-before')
+    @Perm('parties.view')
+    @ApiOperation({ summary: 'مانده‌ی حساب پیش از یک فاکتور (برای چاپ روی فاکتور)' })
+    getBalanceBefore(@TenantId() tenantId: string, @Param('id') id: string, @Query('invoiceId') invoiceId: string) {
+        return this.partiesService.getBalanceBefore(tenantId, id, invoiceId);
     }
 
     @Patch(':id')
