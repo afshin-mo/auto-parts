@@ -5,6 +5,24 @@ import { CreatePartyDto } from './dto/create-party.dto';
 import { UpdatePartyDto } from './dto/update-party.dto';
 import { QueryPartyDto, PARTY_SORT_FIELDS } from './dto/query-party.dto';
 import { buildMeta, safeSort } from '../../common/dto/pagination.dto';
+export type LedgerKind = 'INVOICE' | 'PAYMENT' | 'OPENING';
+
+interface LedgerRow {
+    kind: LedgerKind;
+    id: string;
+    date: Date;
+    createdAt: Date;
+    ref: string;
+    description: string;
+    debit: number;
+    credit: number;
+    items?: { name: string; quantity: number }[];
+    method?: string;
+}
+
+export interface LedgerEntry extends Omit<LedgerRow, 'createdAt'> {
+    balance: number;
+}
 
 @Injectable()
 export class PartiesService {
@@ -129,16 +147,17 @@ export class PartiesService {
         if (!party) throw new NotFoundException('طرف حساب پیدا نشد');
         const all = await this.buildLedger(tenantId, party, true);
         const start = from ? this.parseDay(from, false) : null, end = to ? this.parseDay(to, true) : null;
-        let entries = all;
+        let entries: LedgerEntry[] = all;
         if (start || end) {
             const before = start ? all.filter((e) => e.date < start) : [];
             const opening = before.length ? before[before.length - 1].balance : 0;
             entries = all.filter((e) => (!start || e.date >= start) && (!end || e.date <= end));
             if (start) {
-                entries = [{
-                    kind: 'OPENING' as const, id: 'range-opening', date: start, ref: '', description: 'مانده‌ی ابتدای دوره',
+                const openingRow: LedgerEntry = {
+                    kind: 'OPENING', id: 'range-opening', date: start, ref: '', description: 'مانده‌ی ابتدای دوره',
                     debit: opening > 0 ? opening : 0, credit: opening < 0 ? -opening : 0, balance: opening,
-                } as (typeof all)[number], ...entries];
+                };
+                entries = [openingRow, ...entries];
             }
         }
         return {
@@ -165,7 +184,7 @@ export class PartiesService {
         return d;
     }
 
-    private async buildLedger(tenantId: string, party: { id: string; partyType: PartyType; openingBalance: Prisma.Decimal; createdAt: Date }, withItems = false) {
+    private async buildLedger(tenantId: string, party: { id: string; partyType: PartyType; openingBalance: Prisma.Decimal; createdAt: Date }, withItems = false): Promise<LedgerEntry[]>{
         const partyId = party.id, partyType = party.partyType;
         const cust = partyType === 'CUSTOMER';
         const baseType = cust ? 'SALE' : 'PURCHASE';
@@ -181,34 +200,57 @@ export class PartiesService {
             }),
         ] as const);
 
-        const rows = [
-            ...invoices.map((i) => {
-                const isRet = i.invoiceType === retType;
-                const items = withItems ? ((i as { items?: { productName: string; quantity: Prisma.Decimal }[] }).items ?? []).map((x) => ({ name: x.productName, quantity: Number(x.quantity) })) : undefined;
-                return {
-                    kind: 'INVOICE' as const, id: i.id, date: i.date, createdAt: i.createdAt, ref: i.invoiceNumber, items,
-                    description: isRet ? (cust ? 'برگشت از فروش' : 'برگشت از خرید') : cust ? 'فاکتور فروش' : 'فاکتور خرید',
-                    debit: isRet ? 0 : Number(i.totalAmount), credit: isRet ? Number(i.totalAmount) : 0,
-                };
-            }),
-            ...payments.map((p) => {
-                // دریافت از مشتری / پرداخت به تأمین‌کننده = کاهش مانده؛ جهت مخالف (بازپرداخت) = افزایش مانده
-                const reduces = cust ? p.direction === 'RECEIVED' : p.direction === 'PAID';
-                const label = reduces ? (cust ? 'دریافت' : 'پرداخت') : 'بازپرداخت';
-                return {
-                    kind: 'PAYMENT' as const, id: p.id, date: p.date, createdAt: p.createdAt, ref: p.reference ?? '',
-                    description: `${label} (${p.method})${p.notes ? ' - ' + p.notes : ''}`,
-                    method: p.method, debit: reduces ? 0 : Number(p.amount), credit: reduces ? Number(p.amount) : 0,
-                };
-            }),
-        ].sort((a, b) => a.date.getTime() - b.date.getTime() || a.createdAt.getTime() - b.createdAt.getTime()); // هم‌تاریخ‌ها به‌ترتیب زمان ثبت
+        //const rows = [
+        //    ...invoices.map((i) => {
+        //        const isRet = i.invoiceType === retType;
+        //        const items = withItems ? ((i as { items?: { productName: string; quantity: Prisma.Decimal }[] }).items ?? []).map((x) => ({ name: x.productName, quantity: Number(x.quantity) })) : undefined;
+        //        return {
+        //            kind: 'INVOICE' as const, id: i.id, date: i.date, createdAt: i.createdAt, ref: i.invoiceNumber, items,
+        //            description: isRet ? (cust ? 'برگشت از فروش' : 'برگشت از خرید') : cust ? 'فاکتور فروش' : 'فاکتور خرید',
+        //            debit: isRet ? 0 : Number(i.totalAmount), credit: isRet ? Number(i.totalAmount) : 0,
+        //        };
+        //    }),
+        //    ...payments.map((p) => {
+        //        // دریافت از مشتری / پرداخت به تأمین‌کننده = کاهش مانده؛ جهت مخالف (بازپرداخت) = افزایش مانده
+        //        const reduces = cust ? p.direction === 'RECEIVED' : p.direction === 'PAID';
+        //        const label = reduces ? (cust ? 'دریافت' : 'پرداخت') : 'بازپرداخت';
+        //        return {
+        //            kind: 'PAYMENT' as const, id: p.id, date: p.date, createdAt: p.createdAt, ref: p.reference ?? '',
+        //            description: `${label} (${p.method})${p.notes ? ' - ' + p.notes : ''}`,
+        //            method: p.method, debit: reduces ? 0 : Number(p.amount), credit: reduces ? Number(p.amount) : 0,
+        //        };
+        //    }),
+        //].sort((a, b) => a.date.getTime() - b.date.getTime() || a.createdAt.getTime() - b.createdAt.getTime()); // هم‌تاریخ‌ها به‌ترتیب زمان ثبت
+
+        const invoiceRows: LedgerRow[] = invoices.map((i) => {
+            const isRet = i.invoiceType === retType;
+            const items = withItems ? ((i as { items?: { productName: string; quantity: Prisma.Decimal }[] }).items ?? []).map((x) => ({ name: x.productName, quantity: Number(x.quantity) })) : undefined;
+            return {
+                kind: 'INVOICE' , id: i.id, date: i.date, createdAt: i.createdAt, ref: i.invoiceNumber, items,
+                description: isRet ? (cust ? 'برگشت از فروش' : 'برگشت از خرید') : cust ? 'فاکتور فروش' : 'فاکتور خرید',
+                debit: isRet ? 0 : Number(i.totalAmount), credit: isRet ? Number(i.totalAmount) : 0,
+            };
+        })
+
+        const paymentRows: LedgerRow[] = payments.map((p) => {
+            // دریافت از مشتری / پرداخت به تأمین‌کننده = کاهش مانده؛ جهت مخالف (بازپرداخت) = افزایش مانده
+            const reduces = cust ? p.direction === 'RECEIVED' : p.direction === 'PAID';
+            const label = reduces ? (cust ? 'دریافت' : 'پرداخت') : 'بازپرداخت';
+            return {
+                kind: 'PAYMENT' , id: p.id, date: p.date, createdAt: p.createdAt, ref: p.reference ?? '',
+                description: `${label} (${p.method})${p.notes ? ' - ' + p.notes : ''}`,
+                method: p.method, debit: reduces ? 0 : Number(p.amount), credit: reduces ? Number(p.amount) : 0,
+            };
+        })
+
+        const rows: LedgerRow[] = [...invoiceRows, ...paymentRows].sort((a, b) => a.date.getTime() - b.date.getTime() || a.createdAt.getTime() - b.createdAt.getTime())
 
         const opening = Number(party.openingBalance);
         if (opening !== 0) {
             rows.unshift({
-                kind: 'OPENING' as never, id: 'opening', date: rows[0]?.date ?? party.createdAt, ref: '', description: 'مانده‌ی اول دوره',
+                kind: 'OPENING', id: 'opening', date: rows[0]?.date ?? party.createdAt, createdAt: party.createdAt, ref: '', description: 'مانده‌ی اول دوره',
                 debit: opening > 0 ? opening : 0, credit: opening < 0 ? -opening : 0,
-            } as (typeof rows)[number]);
+            });
         }
         let balance = 0;
         return rows.map(({ createdAt: _createdAt, ...r }) => {
