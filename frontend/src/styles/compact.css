@@ -1,8 +1,9 @@
-/* ───────────────────────────────────────────────────────────────────────────────
-   فشرده‌سازی موبایل و تبلت + چیدمان جمع‌وجورتر فاکتور
+/* ───────────────────────────────────────────────────────────
+   فشرده‌سازی موبایل و تبلت + چیدمان جمع‌وجورتر فاکتور و جستجو
    در main.tsx بعد از global.css وارد می‌شود.
-   قاعده‌ها عمداً بعد از global.css می‌آیند و با همان ویژگی (specificity) آن را بازنویسی می‌کنند.
-   ─────────────────────────────────────────────────────────────────────────────── */
+   • همه‌ی قاعده‌های موبایل/تبلت با «screen and» محدود شده‌اند: عرض صفحه‌ی A4 هنگام چاپ کمتر از ۸۰۰px است
+     و بدون این قید، استایل‌های موبایل روی چاپ هم اعمال می‌شدند.
+   ─────────────────────────────────────────────────────────── */
 
 /* ── فاکتور: سربرگ، مشتری و جمع‌ها (همه‌ی اندازه‌ها) ── */
 .kv--pairs { display: grid; grid-template-columns: repeat(2, auto); gap: 3px 26px; justify-content: start; }
@@ -20,8 +21,20 @@
 .totals2:has(> .totals:empty) { width: min(340px, 100%); grid-template-columns: minmax(0, 1fr); }
 .totals2 > .totals > .prevbal:first-child { margin-top: 0; padding-top: 5px; border-top: 0; }
 
+/* ── جستجوی قطعه (صفحه‌ی «جستجوی سریع قطعه»): پایه‌ی دسکتاپ ── */
+.lookup__search { padding: 14px; margin-bottom: 14px; }
+.lookup__search .input { height: 52px; font-size: 20px; }
+.lookup__filters { margin-top: 10px; }
+.lk { padding: 14px; }
+.lk h3 { margin: 6px 0 2px; font-size: 20px; }
+.lk__main { flex: 1 1 220px; min-width: 220px; }
+.lk__fit { margin-top: 6px; }
+.lk__price { text-align: end; }
+.lk__price > .num { font-size: 24px; font-weight: 800; }
+.lk__acts { margin-top: 10px; }
+
 /* ── تبلت (۸۰۱ تا ۱۱۰۰) ── */
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
   .gantry__panel { padding: 8px 14px; gap: 14px; }
   .gsearch input { height: 40px; }
   .page { padding: 16px 14px 50px; }
@@ -41,7 +54,7 @@
 }
 
 /* ── موبایل (تا ۸۰۰) ── */
-@media (max-width: 800px) {
+@media screen and (max-width: 800px) {
   .page { padding: 10px 10px calc(84px + env(safe-area-inset-bottom)); }
   .page__head { margin-bottom: 10px; gap: 8px; }
   .marker { gap: 9px; }
@@ -64,7 +77,7 @@
   .filters .field.search, .filters > .chips, .filters > .check, .filters > .pair, .filters > .btn, .filters > .row { grid-column: 1 / -1; }
   .field__label { font-size: 12.5px; }
 
-  /* شاخص‌ها: دوتا‌دوتا و کوتاه (قبلاً هر کدام یک ردیف بلند بودند) */
+  /* شاخص‌ها: دوتا‌دوتا و کوتاه */
   .signs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
   .signs--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .signs .sign:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -75,17 +88,13 @@
   .sign__sub { font-size: 11.5px; }
 
   /* ── جدول ← کارت فشرده ──
-     • عنوان (نام/شرح) تمام‌عرض و بالا، باقی فیلدها دوتا‌دوتا با برچسبِ کوچک بالای مقدار
-     • تیک انتخاب گوشه‌ی کارت می‌نشیند و ردیف جدا نمی‌گیرد
-     • دکمه‌های عملیات یک ردیف باریک پایین کارت‌اند
-     ارتفاع کارت محصول تقریباً از ۳۴۰ به ۲۲۰ پیکسل می‌رسد */
+     عنوان (نام/شرح) تمام‌عرض و بالا؛ باقی فیلدها دوتا‌دوتا با برچسبِ کوچک بالای مقدار؛
+     تیک انتخاب گوشه‌ی کارت؛ دکمه‌های عملیات یک ردیف باریک پایین کارت */
   .tbl--cards tr {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 6px;
     margin: 8px; padding: 10px 12px; border: 2px solid var(--line-strong); border-radius: 8px; background: #fff; position: relative;
   }
-  .tbl--cards td {
-    display: block; min-width: 0; padding: 0; text-align: start; line-height: 1.45; overflow-wrap: anywhere;
-  }
+  .tbl--cards td { display: block; min-width: 0; padding: 0; text-align: start; line-height: 1.45; overflow-wrap: anywhere; }
   .tbl--cards td::before { display: block; margin-bottom: 1px; font-size: 11px; line-height: 1.3; color: var(--muted); font-weight: 600; }
   .tbl--cards td:empty { display: none; }
   .tbl--cards td .input, .tbl--cards td .select { width: 100%; max-width: none; }
@@ -101,7 +110,6 @@
     [data-label="مشتری"], [data-label="تأمین‌کننده"], [data-label="تامین‌کننده"], [data-label="طرف‌حساب"], [data-label="طرف حساب"]
   )::before { display: none; }
 
-  /* مبلغ‌ها پررنگ‌تر از متن‌های کمکی */
   .tbl--cards td.n { font-weight: 600; }
 
   /* تیک انتخاب: گوشه‌ی کارت */
@@ -115,7 +123,7 @@
   .tbl--cards td.actions .btn--icon, .tbl--cards td.actions .btn--sm { height: 36px; }
   .tbl--cards td.actions .btn--icon { width: 40px; }
 
-  /* فاکتور */
+  /* ── فاکتور ── */
   .invoice { padding: 12px; }
   .invoice__top { gap: 8px; padding-bottom: 8px; margin-bottom: 8px; }
   .invoice__title { font-size: 26px; }
@@ -123,11 +131,64 @@
   .kv--pairs > div { flex-direction: column; gap: 0; }
   .kv--pairs dt { font-size: 11.5px; }
   .kv { font-size: 13.5px; }
-  .invoice .tbl th, .invoice .tbl td { padding: 6px 8px; font-size: 13px; }
   .invoice .row { flex-direction: column; align-items: stretch !important; gap: 8px; }
   .totals2 { grid-template-columns: minmax(0, 1fr); width: 100%; }
   .totals > div { padding: 4px 0; }
   .totals > .grand { font-size: 22px; }
+
+  /* جدول اقلام فاکتور: به‌جای هفت ستونِ باریک (که «شرح کالا» را حرف‌به‌حرف می‌شکست)
+     هر کالا یک بلوک فشرده است: شرح تمام‌عرض، و زیرش تعداد | قیمت واحد | جمع.
+     تخفیف و مالیات هر ردیف در موبایل پنهان است؛ جمع ردیف شامل آن‌هاست و مجموعشان در بخش جمع‌ها می‌آید. */
+  .invoice .tbl-wrap { overflow: visible; }
+  .invoice .tbl, .invoice .tbl tbody { display: block; width: 100%; min-width: 0; }
+  .invoice .tbl thead { display: none; }
+  .invoice .tbl tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 9px 2px; border-bottom: 2px dashed var(--line); background: transparent; }
+  .invoice .tbl td { display: block; min-width: 0; padding: 0; border: 0; text-align: start; font-size: 13.5px; line-height: 1.5; background: transparent; }
+  .invoice .tbl td:nth-child(1), .invoice .tbl td:nth-child(5), .invoice .tbl td:nth-child(6) { display: none; }
+  .invoice .tbl td:nth-child(2) { grid-column: 1 / -1; font-size: 15px; }
+  .invoice .tbl td:nth-child(7) { text-align: end; }
+  .invoice .tbl td:is(:nth-child(3), :nth-child(4), :nth-child(7))::before { display: block; font-size: 11px; line-height: 1.3; color: var(--muted); font-weight: 600; }
+  .invoice .tbl td:nth-child(3)::before { content: "تعداد"; }
+  .invoice .tbl td:nth-child(4)::before { content: "قیمت واحد"; }
+  .invoice .tbl td:nth-child(7)::before { content: "جمع (ریال)"; }
+
+  /* ── جستجوی کالا در فاکتور و فروش سریع: نتایج دو‌خطی و خوانا ──
+     خط اول: نام کالا + قیمت؛ خط دوم: کد + موجودی (قبلاً چهار آیتم در یک ردیف نام را له می‌کرد) */
+  .hits { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; }
+  .hits .hit {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name price" "sku stock";
+    gap: 4px 10px; align-items: center; width: 100%; padding: 10px 12px; text-align: start; min-height: 56px;
+  }
+  .hits .hit .hit__name { grid-area: name; min-width: 0; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+  .hits .hit .hit__meta { font-size: 12px; line-height: 1.4; }
+  .hits .hit > .sku { grid-area: sku; justify-self: start; }
+  .hits .hit > .stock { grid-area: stock; justify-self: end; font-size: 12.5px; }
+  .hits .hit > b.num { grid-area: price; justify-self: end; font-size: 15px; white-space: nowrap; }
+
+  /* کادر جستجو: ارتفاع و فونت مناسب لمس (۱۶px جلوی زوم خودکار iOS را می‌گیرد) */
+  .pos .input.grow { height: 46px !important; font-size: 16px !important; }
+  .pos .sheet > div > .row { padding: 8px !important; }
+
+  /* ردیف‌های فاکتور فروش: نام تمام‌عرض، دکمه‌ی حذف گوشه‌ی کارت (نه ردیف جدا) */
+  .pos .tbl--cards td:first-child { grid-column: 1 / -1; order: -2; padding-inline-end: 42px; font-size: 15px; font-weight: 700; }
+  .pos .tbl--cards td:first-child::before { display: none; }
+  .pos .tbl--cards td.actions { position: absolute; top: 8px; inset-inline-end: 8px; grid-column: auto; order: 0; margin: 0; padding: 0; border: 0; }
+
+  /* ── جستجوی سریع قطعه ── */
+  .lookup__search { padding: 10px; margin-bottom: 10px; }
+  .lookup__search .input { height: 46px; font-size: 16px; }
+  .lookup__filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .lookup__filters > :last-child { grid-column: 1 / -1; }
+  .lk { padding: 10px 12px; }
+  .lk h3 { margin: 4px 0 2px; font-size: 17px; line-height: 1.5; }
+  .lk__main { flex: 1 1 100%; min-width: 0; }
+  .lk__fit { font-size: 12px; }
+  .lk__price { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; margin-top: 4px; padding-top: 6px; border-top: 2px dashed var(--line); text-align: start; }
+  .lk__price > .num { font-size: 20px; }
+  .lk__acts { margin-top: 8px; gap: 6px; }
+  .lk__acts .btn { flex: 1 1 auto; }
+  .lk__alt > .grow { flex: 1 0 100%; order: -1; }
+  .lk__alt > .btn { margin-inline-start: auto; }
 
   /* پنجره‌ی پایین‌آیند: سربرگ و بدنه کم‌پدینگ */
   .modal__head { padding: 8px 14px; }
@@ -137,7 +198,7 @@
 }
 
 /* موبایل بزرگ و تبلت عمودی (۵۶۰ تا ۸۰۰): کارت‌ها سه‌ستونه */
-@media (min-width: 560px) and (max-width: 800px) {
+@media screen and (min-width: 560px) and (max-width: 800px) {
   .tbl--cards tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .signs, .signs--3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
