@@ -30,6 +30,7 @@ const Lookup = lazy(() => import('./pages/Lookup'));
 const QuickSale = lazy(() => import('./pages/QuickSale'));
 const Debts = lazy(() => import('./pages/Debts'));
 const ImportWizard = lazy(() => import('./pages/ImportWizard'));
+const StatementReport = lazy(() => import('./pages/StatementReport'));
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="purchases/:id" element={<InvoiceView kind="purchases" />} />
         <Route path="parties" element={<Parties />} />
         <Route path="parties/:id" element={<PartyStatement />} />
+        <Route path="statements" element={<StatementReport />} />
         <Route path="inventory" element={<Inventory />} />
         <Route path="duplicates" element={<Gate f="duplicates"><Duplicates /></Gate>} />
         <Route path="payments" element={<Payments />} />

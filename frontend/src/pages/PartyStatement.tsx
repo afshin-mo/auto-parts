@@ -36,6 +36,8 @@ export default function PartyStatement() {
   const side = (b: number) => (b === 0 ? '' : (b > 0) === cust ? 'بدهکار' : 'بستانکار');
   const period = from || to ? `از ${from ? fmtDate(from) : 'ابتدا'} تا ${to ? fmtDate(to) : 'امروز'}` : 'همه‌ی گردش';
   const itemsText = (e: Entry) => (e.items ?? []).map((i) => `${i.name} ×${i.quantity}`).join('، ');
+  const dLabel = cust ? 'بدهکار' : 'بستانکار', cLabel = cust ? 'بستانکار' : 'بدهکار';
+  let seq = 0;   // شماره‌ی ردیف در چاپ (ردیف «مانده‌ی اول دوره» شماره ندارد)
 
   const presets: [string, () => void][] = [
     ['همه', () => { setFrom(''); setTo(''); }],
@@ -56,18 +58,58 @@ export default function PartyStatement() {
   return (
     <>
       <PageHead title={data.party.name} sub={`صورت‌حساب ${cust ? 'مشتری' : 'تأمین‌کننده'} | کد ${data.party.code}`}>
-        <Link to="/parties" className="btn">بازگشت</Link>
+        <Link to="/statements" className="btn">بازگشت</Link>
         <button className="btn" onClick={exportXlsx}><Icon name="receipt" size={17} />خروجی اکسل</button>
         <button className="btn" onClick={() => window.print()}><Icon name="print" size={17} />چاپ</button>
         {cust && <Link to="/payments?party=" className="btn btn--blue" onClick={() => sessionStorage.setItem('payParty', id!)}><Icon name="wallet" size={17} />ثبت دریافت</Link>}
       </PageHead>
 
-      {/* سربرگ فقط هنگام چاپ (PageHead در چاپ پنهان است) */}
-      <div className="print-only" style={{ marginBottom: 10 }}>
-        <h2 style={{ margin: 0 }}>{user?.tenantName} — صورت‌حساب {cust ? 'مشتری' : 'تأمین‌کننده'}: {data.party.name}</h2>
-        <div className="sm">کد {data.party.code} | {period} | تاریخ چاپ: {fmtDate(todayISO())}</div>
+      {/* ───── نسخه‌ی چاپی: سربرگ یک‌خطی، خلاصه‌ی یک‌ردیفه و جدول فشرده (فقط هنگام چاپ دیده می‌شود) ───── */}
+      <div className="stmt-head">
+        <div>
+          <h2>{user?.tenantName}</h2>
+          <div className="sm">صورت‌حساب {cust ? 'مشتری' : 'تأمین‌کننده'}: <b>{data.party.name}</b> (کد {data.party.code})</div>
+        </div>
+        <div className="sm" style={{ textAlign: 'end' }}>
+          <div>{period}</div>
+          <div>تاریخ چاپ: {fmtDate(todayISO())}</div>
+        </div>
       </div>
+      <table className="stmt-sum">
+        <tbody><tr>
+          <td>مانده‌ی ابتدای دوره<b>{opening ? `${fmtMoney(Math.abs(opening.balance))} ${side(opening.balance)}` : '—'}</b></td>
+          <td>جمع {cust ? 'فروش' : 'خرید'}<b>{fmtMoney(sumD)}</b></td>
+          <td>جمع {cust ? 'دریافتی' : 'پرداختی'}<b>{fmtMoney(sumC)}</b></td>
+          <td>مانده‌ی نهایی (ریال)<b>{fmtMoney(Math.abs(endBalance))} {side(endBalance)}</b></td>
+        </tr></tbody>
+      </table>
+      <table className="stmt-print">
+        <thead><tr>
+          <th className="c">ردیف</th><th>تاریخ</th><th>شرح{showItems ? ' و اقلام' : ''}</th><th>مرجع</th>
+          <th className="n">{dLabel}</th><th className="n">{cLabel}</th><th className="n">مانده</th>
+        </tr></thead>
+        <tbody>{data.entries.map((e) => (
+          <tr key={'p' + e.kind + e.id} className={e.kind === 'OPENING' ? 'op' : ''}>
+            <td className="c">{e.kind === 'OPENING' ? '' : toFa(String(++seq))}</td>
+            <td className="n">{fmtDate(e.date)}</td>
+            <td>
+              {e.description}
+              {showItems && !!e.items?.length && <span className="it">{itemsText(e)}</span>}
+            </td>
+            <td className="n">{e.ref || ''}</td>
+            <td className="n">{e.debit ? fmtMoney(e.debit) : ''}</td>
+            <td className="n">{e.credit ? fmtMoney(e.credit) : ''}</td>
+            <td className="n">{fmtMoney(Math.abs(e.balance))} <small>{side(e.balance)}</small></td>
+          </tr>))}
+        </tbody>
+        <tfoot><tr>
+          <td colSpan={4}>جمع گردش</td>
+          <td className="n">{fmtMoney(sumD)}</td><td className="n">{fmtMoney(sumC)}</td>
+          <td className="n">{fmtMoney(Math.abs(endBalance))} <small>{side(endBalance)}</small></td>
+        </tr></tfoot>
+      </table>
 
+      {/* ───── نسخه‌ی صفحه (در چاپ پنهان است) ───── */}
       <section className="sheet no-print" style={{ marginBottom: 16 }}>
         <div className="filters">
           <div className="pair">
@@ -79,14 +121,14 @@ export default function PartyStatement() {
         </div>
       </section>
 
-      <div className="signs signs--2">
+      <div className="signs signs--2 no-print">
         {opening && <div className="sign sign--yellow"><div className="sign__in"><span className="sign__label">مانده‌ی ابتدای دوره</span><span className="sign__value num">{fmtMoney(Math.abs(opening.balance))}</span><span className="sm">{side(opening.balance)}</span></div></div>}
         <div className="sign sign--dark"><div className="sign__in"><span className="sign__label">جمع {cust ? 'فروش' : 'خرید'}</span><span className="sign__value num">{fmtMoney(sumD)}</span></div></div>
         <div className="sign sign--blue"><div className="sign__in"><span className="sign__label">جمع {cust ? 'دریافتی' : 'پرداختی'}</span><span className="sign__value num">{fmtMoney(sumC)}</span></div></div>
         <div className={`sign ${endBalance > 0 ? 'sign--red' : 'sign--green'}`}><div className="sign__in"><span className="sign__label">مانده‌ی حساب</span><span className="sign__value num">{fmtMoney(Math.abs(endBalance))}</span><span className="sm">{side(endBalance)}</span></div></div>
       </div>
 
-      <section className="sheet">
+      <section className="sheet no-print">
         {data.entries.length === 0 ? <Empty icon="receipt" title="در این بازه گردشی ندارد" /> : (
           <div className="tbl-wrap"><table className="tbl tbl--cards">
             <thead><tr><th>تاریخ</th><th>شرح{showItems ? ' و اقلام' : ''}</th><th>مرجع</th><th className="n">{cust ? 'بدهکار (فاکتور)' : 'بستانکار (فاکتور)'}</th><th className="n">{cust ? 'بستانکار (دریافت)' : 'بدهکار (پرداخت)'}</th><th className="n">مانده</th></tr></thead>
@@ -99,8 +141,8 @@ export default function PartyStatement() {
                   {showItems && !!e.items?.length && <div className="sm muted" style={{ marginTop: 4 }}>{e.items.map((i) => `${i.name} ×${toFa(String(i.quantity))}`).join('، ')}</div>}
                 </td>
                 <td data-label="مرجع"><span className="sku">{e.ref || '—'}</span></td>
-                <td className="n" data-label={cust ? 'بدهکار' : 'بستانکار'}>{e.debit ? fmtMoney(e.debit) : ''}</td>
-                <td className="n t-pos" data-label={cust ? 'بستانکار' : 'بدهکار'}>{e.credit ? fmtMoney(e.credit) : ''}</td>
+                <td className="n" data-label={dLabel}>{e.debit ? fmtMoney(e.debit) : ''}</td>
+                <td className="n t-pos" data-label={cLabel}>{e.credit ? fmtMoney(e.credit) : ''}</td>
                 <td className="n strong" data-label="مانده"><span className={e.balance > 0 ? 't-neg' : ''}>{fmtMoney(Math.abs(e.balance))}</span> <small className="muted">{side(e.balance)}</small></td>
               </tr>))}</tbody>
           </table></div>)}

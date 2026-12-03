@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { PageHead, Field, Loading, Empty, DataTable, useDebounced } from '../components/ui';
+import { PageHead, Field, Loading, Empty, DataTable } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { JalaliDate } from '../components/JalaliDate';
 import { currentMonthStartISO, currentYearStartISO, todayISO, addDaysISO } from '../lib/jalali';
@@ -40,25 +39,6 @@ function MoversReport({ from, to }: { from: string; to: string }) {
   );
 }
 
-/** صورت‌حساب هر طرف‌حساب (زمان، اقلام، پرداخت‌ها و مانده؛ چاپ و خروجی اکسل) از همین‌جا باز می‌شود */
-function StatementFinder() {
-  const nav = useNavigate();
-  const [type, setType] = useState<'CUSTOMER' | 'SUPPLIER'>('CUSTOMER'); const [q, setQ] = useState(''); const dq = useDebounced(q);
-  const { data } = useQuery({ queryKey: ['stmt-find', type, dq], queryFn: async () => (await api.get<{ id: string; name: string; code: string; currentBalance: number }[]>('/parties', { partyType: type, search: dq || undefined, limit: 6 })).data });
-  return (
-    <section className="sheet no-print" style={{ marginBottom: 16 }}>
-      <div className="sheet__head"><h2>صورت‌حساب طرف‌حساب</h2></div>
-      <div className="filters">
-        <div className="chips" style={{ paddingBottom: 6 }}>{([['CUSTOMER', 'مشتریان'], ['SUPPLIER', 'تأمین‌کنندگان']] as const).map(([v, l]) => <button key={v} className={`chip ${type === v ? 'on' : ''}`} onClick={() => setType(v)}>{l}</button>)}</div>
-        <Field label="جستجوی نام یا کد"><input className="input" value={q} onChange={(e) => setQ(e.target.value)} /></Field>
-      </div>
-      <div className="stack" style={{ padding: '0 14px 14px', gap: 6 }}>
-        {data?.map((p) => <button key={p.id} className="btn btn--block" style={{ justifyContent: 'space-between' }} onClick={() => nav(`/parties/${p.id}`)}><span>{p.name} <small className="muted">{p.code}</small></span><b className="num">{fmtMoney(Math.abs(p.currentBalance))}</b></button>)}
-        {data && !data.length && <span className="muted">موردی پیدا نشد</span>}
-      </div>
-    </section>
-  );
-}
 
 export default function Reports() {
   const { has } = useAuth();
@@ -79,8 +59,7 @@ export default function Reports() {
 
   return (
     <>
-      <PageHead title="گزارش‌ها" sub="فروش، سود و حساب‌های باز در بازه‌ی دلخواه (تاریخ شمسی)" />
-      <StatementFinder />
+      <PageHead title="گزارش‌ها" sub="فروش، سود و زیان و حساب‌های باز…" />
       <section className="sheet" style={{ marginBottom: 16 }}>
         <div className="filters">
           <Field label="از تاریخ"><JalaliDate value={from} onChange={(v) => v && setFrom(v)} /></Field>

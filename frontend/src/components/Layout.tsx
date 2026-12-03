@@ -26,6 +26,7 @@ const NAV: NavItem[] = [
   { to: '/purchases', label: 'خرید', icon: 'truck', perms: ['purchases.view'] },
   { to: '/parties', label: 'طرف‌حساب‌ها', icon: 'users', perms: ['parties.view'] },
   { to: '/debts', label: 'بدهکاران و بستانکاران', icon: 'clock', perms: ['reports.debts'] },
+  { to: '/statements', label: 'صورت‌حساب‌ها', icon: 'receipt', perms: ['parties.view'] },
   { to: '/payments', label: 'دریافت و پرداخت', icon: 'wallet', perms: ['payments.view'] },
   { to: '/expenses', label: 'هزینه‌ها', icon: 'tag', perms: ['expenses.view'] },
   { to: '/withdrawals', label: 'برداشت از حساب', icon: 'wallet', perms: ['withdrawals.view'], feature: 'withdrawals' },
