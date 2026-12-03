@@ -87,23 +87,23 @@ export default function InvoiceView({ kind }: { kind: Kind }) {
             <div style={{ marginTop: 8 }} className="strong">{shop?.name}</div>
             <div className="muted sm">{[shop?.city, shop?.address].filter(Boolean).join('، ')}{shop?.phone && <> | تلفن <span className="ltr">{shop.phone}</span></>}</div>
           </div>
-          <dl className="kv" style={{ alignContent: 'start' }}>
-            <dt>شماره</dt><dd><span className="sku">{inv.invoiceNumber}</span></dd>
-            <dt>تاریخ</dt><dd>{fmtDateMid(inv.date)}</dd>
-            {isPf && inv.dueDate && <><dt>اعتبار تا</dt><dd>{fmtDateMid(inv.dueDate)}</dd></>}
-            <dt>ثبت</dt><dd>{fmtDate(inv.createdAt)} {fmtTime(inv.createdAt)}</dd>
-            <dt>وضعیت</dt><dd><Stamp tone={status?.tone ?? 'gray'}>{status?.label ?? inv.status}</Stamp></dd>
-            {inv.creator && <><dt>صادرکننده</dt><dd>{inv.creator.name}</dd></>}
-            {inv.taxStatus === 'SUCCESS' && inv.taxAuthorityId && <><dt>شماره مالیاتی</dt><dd><span className="sku">{inv.taxAuthorityId}</span></dd></>}
-            {isRet && inv.original && <><dt>فاکتور اصلی</dt><dd><Link to={`/${inv.original.invoiceType === 'SALE' ? 'sales' : 'purchases'}/${inv.original.id}`}><span className="sku">{inv.original.invoiceNumber}</span></Link></dd></>}
+          <dl className="kv kv--pairs" style={{ alignContent: 'start' }}>
+            <div><dt>شماره</dt><dd><span className="sku">{inv.invoiceNumber}</span></dd></div>
+            <div><dt>تاریخ</dt><dd>{fmtDateMid(inv.date)}</dd></div>
+            {isPf && inv.dueDate && <div><dt>اعتبار تا</dt><dd>{fmtDateMid(inv.dueDate)}</dd></div>}
+            <div><dt>ثبت</dt><dd>{fmtDate(inv.createdAt)} {fmtTime(inv.createdAt)}</dd></div>
+            <div><dt>وضعیت</dt><dd><Stamp tone={status?.tone ?? 'gray'}>{status?.label ?? inv.status}</Stamp></dd></div>
+            {inv.creator && <div><dt>صادرکننده</dt><dd>{inv.creator.name}</dd></div>}
+            {inv.taxStatus === 'SUCCESS' && inv.taxAuthorityId && <div><dt>شماره مالیاتی</dt><dd><span className="sku">{inv.taxAuthorityId}</span></dd></div>}
+            {isRet && inv.original && <div><dt>فاکتور اصلی</dt><dd><Link to={`/${inv.original.invoiceType === 'SALE' ? 'sales' : 'purchases'}/${inv.original.id}`}><span className="sku">{inv.original.invoiceNumber}</span></Link></dd></div>}
           </dl>
         </div>
-        <div className="row" style={{ marginBottom: 14, alignItems: 'flex-start' }}>
-          <dl className="kv grow">
-            <dt>{saleSide ? 'مشتری' : 'تأمین‌کننده'}</dt>
-            <dd>{inv.party ? <Link to={`/parties/${inv.party.id}`}>{inv.party.name}</Link> : inv.partyName ?? (saleSide ? 'مشتری متفرقه' : '—')}</dd>
-            {inv.party?.mobile && <><dt>تلفن</dt><dd className="ltr">{inv.party.mobile}</dd></>}
-            {inv.party?.address && <><dt>نشانی</dt><dd>{inv.party.address}</dd></>}
+        <div className="row" style={{ marginBottom: 10, alignItems: 'flex-start' }}>
+          <dl className="kv kv--flow grow">
+            <div><dt>{saleSide ? 'مشتری' : 'تأمین‌کننده'}</dt>
+              <dd>{inv.party ? <Link to={`/parties/${inv.party.id}`}>{inv.party.name}</Link> : inv.partyName ?? (saleSide ? 'مشتری متفرقه' : '—')}</dd></div>
+            {inv.party?.mobile && <div><dt>تلفن</dt><dd className="ltr">{inv.party.mobile}</dd></div>}
+            {inv.party?.address && <div><dt>نشانی</dt><dd>{inv.party.address}</dd></div>}
           </dl>
           {cancelled && <span className="seal">{isPf ? 'باطل شد' : 'لغو شد'}</span>}
         </div>
@@ -113,26 +113,30 @@ export default function InvoiceView({ kind }: { kind: Kind }) {
             <tr key={it.id}><td>{toFa(i + 1)}</td><td><div className="strong">{it.productName}</div><span className="sku">{it.sku}</span></td>
               <td className="n">{fmtNum(it.quantity, 2)} {it.unit?.name}</td><td className="n">{fmtMoney(it.unitPrice)}</td><td className="n">{fmtMoney(it.discountAmount)}</td><td className="n">{fmtMoney(it.vatAmount)}</td><td className="n strong">{fmtMoney(it.totalPrice)}</td></tr>))}</tbody>
         </table></div>
-        <div className="row" style={{ marginTop: 18, alignItems: 'flex-start' }}>
+        <div className="row" style={{ marginTop: 14, alignItems: 'flex-start' }}>
           <div className="grow">{inv.notes && <><div className="muted sm">{isRet ? 'علت برگشت' : 'توضیحات'}</div><div>{inv.notes}</div></>}</div>
-          <div className="totals">
-            <div><span>جمع اقلام</span><b className="num">{fmtMoney(inv.subtotal)}</b></div>
-            {inv.discountAmount > 0 && !isRet && <div><span>تخفیف کل</span><b className="num">- {fmtMoney(inv.discountAmount)}</b></div>}
-            <div><span>مالیات ({toFa(inv.vatPercent)}٪)</span><b className="num">{fmtMoney(inv.vatAmount)}</b></div>
-            <div className="grand"><span>{isRet ? 'مبلغ برگشتی' : 'مبلغ کل'}</span><span className="num">{fmtMoney(inv.totalAmount)}</span></div>
-            {!isPf && <><div><span>{isRet ? 'بازپرداخت‌شده' : 'پرداخت‌شده'}</span><b className="num t-pos">{fmtMoney(inv.paidAmount)}</b></div>
-              <div><span>{isRet ? 'کسر از مانده حساب' : 'مانده'}</span><b className={`num ${!isRet && inv.remainingAmount > 0 ? 't-neg' : ''}`}>{fmtMoney(inv.remainingAmount)}</b></div></>}
-            {/* بدهکار/بستانکار از دید طرف‌حساب: مشتریِ دارای مانده‌ی مثبت بدهکار است؛ تأمین‌کننده‌ای که ما به او بدهکاریم بستانکار */}
-            {bb.data && !isRet && !cancelled && (() => {
-              const side = (b: number) => (b === 0 ? '' : (b > 0) === saleSide ? 'بدهکار' : 'بستانکار');
-              const prev = bb.data.previousBalance, after = prev + inv.remainingAmount;
-              return bb.data.inLedger
-                ? <>
-                  <div className="prevbal"><span>مانده‌ی قبلی حساب</span><b className="num">{fmtMoney(Math.abs(prev))} <small>{side(prev)}</small></b></div>
-                  <div><span>مانده‌ی کل حساب (با این فاکتور)</span><b className={`num ${after > 0 && saleSide ? 't-neg' : ''}`}>{fmtMoney(Math.abs(after))} <small>{side(after)}</small></b></div>
-                </>
-                : <div className="prevbal"><span>مانده‌ی فعلی حساب</span><b className="num">{fmtMoney(Math.abs(prev))} <small>{side(prev)}</small></b></div>;
-            })()}
+          <div className="totals2">
+            <div className="totals">
+              <div><span>جمع اقلام</span><b className="num">{fmtMoney(inv.subtotal)}</b></div>
+              {inv.discountAmount > 0 && !isRet && <div><span>تخفیف کل</span><b className="num">- {fmtMoney(inv.discountAmount)}</b></div>}
+              <div><span>مالیات ({toFa(inv.vatPercent)}٪)</span><b className="num">{fmtMoney(inv.vatAmount)}</b></div>
+              <div className="grand"><span>{isRet ? 'مبلغ برگشتی' : 'مبلغ کل'}</span><span className="num">{fmtMoney(inv.totalAmount)}</span></div>
+            </div>
+            <div className="totals">
+              {!isPf && <><div><span>{isRet ? 'بازپرداخت‌شده' : 'پرداخت‌شده'}</span><b className="num t-pos">{fmtMoney(inv.paidAmount)}</b></div>
+                <div><span>{isRet ? 'کسر از مانده حساب' : 'مانده'}</span><b className={`num ${!isRet && inv.remainingAmount > 0 ? 't-neg' : ''}`}>{fmtMoney(inv.remainingAmount)}</b></div></>}
+              {/* بدهکار/بستانکار از دید طرف‌حساب: مشتریِ دارای مانده‌ی مثبت بدهکار است؛ تأمین‌کننده‌ای که ما به او بدهکاریم بستانکار */}
+              {bb.data && !isRet && !cancelled && (() => {
+                const side = (b: number) => (b === 0 ? '' : (b > 0) === saleSide ? 'بدهکار' : 'بستانکار');
+                const prev = bb.data.previousBalance, after = prev + inv.remainingAmount;
+                return bb.data.inLedger
+                  ? <>
+                    <div className="prevbal"><span>مانده‌ی قبلی حساب</span><b className="num">{fmtMoney(Math.abs(prev))} <small>{side(prev)}</small></b></div>
+                    <div><span>مانده‌ی کل حساب (با این فاکتور)</span><b className={`num ${after > 0 && saleSide ? 't-neg' : ''}`}>{fmtMoney(Math.abs(after))} <small>{side(after)}</small></b></div>
+                  </>
+                  : <div className="prevbal"><span>مانده‌ی فعلی حساب</span><b className="num">{fmtMoney(Math.abs(prev))} <small>{side(prev)}</small></b></div>;
+              })()}
+            </div>
           </div>
         </div>
       </div>
