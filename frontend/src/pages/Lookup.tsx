@@ -30,7 +30,7 @@ export function StockBadge({ p }: { p: Product }) {
 function AltRow({ a, canSell, onAdd }: { a: LookupAlt; canSell: boolean; onAdd: (id: string) => void }) {
   const p = a.product;
   return (
-    <div className="row wrap" style={{ borderBottom: '2px dashed var(--line)', padding: '7px 0' }}>
+    <div className="row wrap lk__alt" style={{ borderBottom: '2px dashed var(--line)', padding: '7px 0' }}>
       <span className="sku">{p.sku}</span>
       <span className="grow"><span className="strong">{p.name}</span>{p.brand && <span className="muted sm"> · {p.brand.name}</span>}<div className="muted sm">{a.reason}</div></span>
       <StockBadge p={p} /><b className="num">{fmtSale(p.salePrice)}</b>
@@ -45,21 +45,21 @@ function HitCard({ h, canSell, onAdd, onOpen }: { h: LookupHit; canSell: boolean
   const m = MATCH[h.matchedBy] ?? MATCH.name;
   const codes = (h.codes ?? []).filter((c) => !['SKU'].includes(c.type)).slice(0, 4);
   return (
-    <article className="sheet" style={{ padding: 14 }}>
+    <article className="sheet lk">
       <div className="row wrap" style={{ alignItems: 'flex-start' }}>
-        <div className="grow" style={{ minWidth: 220 }}>
+        <div className="grow lk__main">
           <div className="row wrap"><span className="sku">{h.sku}</span><Stamp tone={m.tone}>{m.label}</Stamp>{h.brand && <Stamp tone="blue">{h.brand.name}</Stamp>}</div>
-          <h3 style={{ margin: '6px 0 2px', fontSize: 20 }}>{h.name}</h3>
+          <h3>{h.name}</h3>
           <div className="muted sm">{[h.category?.name, h.location && `محل ${h.location}`].filter(Boolean).join(' | ')}</div>
           {codes.length > 0 && <div className="chips" style={{ marginTop: 6 }}>{codes.map((c, i) => <span key={i} className="sku">{c.code}</span>)}</div>}
-          {!!h.compatibilities?.length && <div className="muted sm" style={{ marginTop: 6 }}>مناسب: {h.compatibilities.map((c) => vehicleLabel(c.vehicle)).join('، ')}</div>}
+          {!!h.compatibilities?.length && <div className="muted sm lk__fit">مناسب: {h.compatibilities.map((c) => vehicleLabel(c.vehicle)).join('، ')}</div>}
         </div>
-        <div style={{ textAlign: 'end' }}>
-          <div className="num" style={{ fontSize: 24, fontWeight: 800 }}>{fmtSale(h.salePrice)}</div>
+        <div className="lk__price">
+          <div className="num">{fmtSale(h.salePrice)}</div>
           <StockBadge p={h} />
         </div>
       </div>
-      <div className="row wrap" style={{ marginTop: 10 }}>
+      <div className="row wrap lk__acts">
         {canSell && <button className="btn btn--primary btn--sm" onClick={() => onAdd(h.id)}><Icon name="plus" size={15} />افزودن به فاکتور</button>}
         <button className="btn btn--sm" onClick={() => onOpen(h.id)}>جزئیات</button>
         {h.alternatives.length > 0 && <button className={`btn btn--sm ${out ? 'btn--yellow' : ''}`} onClick={() => setOpen(!open)}><Icon name="swap" size={15} />کالاهای مشابه ({toFa(h.alternatives.length)})</button>}
@@ -89,13 +89,13 @@ export default function Lookup() {
   return (
     <>
       <PageHead title="جستجوی سریع قطعه" sub="شماره فنی، OEM، بارکد یا نام؛ یا از روی خودرو. کالاهای مشابه و موجودی شعبه‌ها کنار هر نتیجه می‌آید." />
-      <section className="sheet" style={{ padding: 14, marginBottom: 14 }}>
+      <section className="sheet lookup__search">
         <div className="row">
-          <input ref={input} className="input" style={{ fontSize: 20, height: 52 }} inputMode="search" value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder="مثلاً 1109.AL یا ۴۲۵۲۳۰ یا لنت پژو" aria-label="جستجو" />
+          <input ref={input} className="input grow" inputMode="search" value={q} onChange={(e) => setQ(e.target.value)}
+            placeholder="شماره فنی، OEM یا نام کالا…" aria-label="جستجو" />
           <ScanButton className="btn--lg" onCode={(c) => setQ(c)} />
         </div>
-        <div className="grid g3" style={{ marginTop: 10 }}>
+        <div className="grid g3 lookup__filters">
           <Field label="خودروساز"><select className="select" value={vb} onChange={(e) => { setVb(e.target.value); setVehicleId(''); }}><option value="">همه</option>{brands?.filter((b) => b.kind === 'VEHICLE').map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
           <Field label="مدل خودرو"><select className="select" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}><option value="">همه</option>{models.map((v) => <option key={v.id} value={v.id}>{vb ? v.modelName : vehicleLabel(v)}</option>)}</select></Field>
           <Field label="دسته"><select className="select" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">همه</option>{cats?.filter((c) => c.level > 1 || !cats.some((k) => k.parentId === c.id)).map((c) => <option key={c.id} value={c.id}>{categoryPath(cats, c.id)}</option>)}</select></Field>
