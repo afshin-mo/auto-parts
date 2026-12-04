@@ -15,7 +15,7 @@ import { fmtMoney, fmtNum, toFa, PAY_METHOD, fmtSale } from '../lib/format';
 import { addDaysISO, todayISO } from '../lib/jalali';
 
 interface Lot { id: string; unitCost: number; quantity: number; supplierName?: string | null }
-interface Line { uid: string; lotId?: string; cost?: number; whStock?: number; productId: string; name: string; sku: string; unit?: string; stock: number; isService: boolean; unitPrice: number | ''; quantity: number | ''; discountPercent: number | '' }
+interface Line { uid: string; lotId?: string; cost?: number; buy?: number; whStock?: number; productId: string; name: string; sku: string; unit?: string; stock: number; isService: boolean; unitPrice: number | ''; quantity: number | ''; discountPercent: number | '' }
 
 export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'proformas' }) {
   const isProforma = kind === 'proformas';
@@ -66,7 +66,7 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
       // فروش: هر ردیف قیمت یک سطر؛ خرید: فقط هم‌قیمت‌ها یک سطر (قیمت متفاوت = سطر جدا = ردیف موجودی جدا)
       const i = ls.findIndex((l) => l.productId === p.id && (isSale ? l.lotId === lot?.id : Number(l.unitPrice) === Number(p.purchasePrice)));
       if (i >= 0) return ls.map((l, k) => (k === i ? { ...l, quantity: Number(l.quantity || 0) + 1 } : l));
-      return [...ls, { uid: Math.random().toString(36).slice(2), lotId: lot?.id, cost: lot?.unitCost, whStock, productId: p.id, name: p.name, sku: p.sku, unit: p.unit?.name, stock, isService: p.isService, unitPrice: isSale ? p.salePrice || '' : p.purchasePrice, quantity: 1, discountPercent: isSale && party?.discountPercent ? party.discountPercent : '' }];
+      return [...ls, { uid: Math.random().toString(36).slice(2), lotId: lot?.id, cost: lot?.unitCost, buy: p.purchasePrice === undefined || p.purchasePrice === null ? undefined : Number(p.purchasePrice), whStock, productId: p.id, name: p.name, sku: p.sku, unit: p.unit?.name, stock, isService: p.isService, unitPrice: isSale ? p.salePrice || '' : p.purchasePrice, quantity: 1, discountPercent: isSale && party?.discountPercent ? party.discountPercent : '' }];
     });
     setSearch(''); setIdx(0); searchRef.current?.focus();
   };
@@ -116,9 +116,18 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
   useEffect(() => { if (!paidTouched && !isProforma) setPaid(calc.total); }, [calc.total, paidTouched, isProforma]);
 
   const overStock = isSale && !isProforma ? lines.filter((l) => !l.isService && Number(l.quantity) > l.stock) : [];
+
+  // نگهبان قیمت در فروش: بدون قیمت خرید یا زیر قیمت خرید نمی‌شود فروخت (بک‌اند هم همین را تضمین می‌کند).
+  // اگر کاربر مجوز دیدن قیمت خرید ندارد قیمت خرید نامشخص است و فقط بک‌اند بررسی می‌کند.
+  const guardOn = isSale && !isProforma;
+  const costOf = (l: Line) => (l.cost ?? l.buy);
+  const netUnit = (l: Line) => Number(l.unitPrice || 0) * (1 - Number(l.discountPercent || 0) / 100);
+  const noCost = guardOn ? lines.filter((l) => !l.isService && costOf(l) !== undefined && !(Number(costOf(l)) > 0)) : [];
+  const belowCost = guardOn ? lines.filter((l) => !l.isService && Number(costOf(l)) > 0 && Number(l.unitPrice) > 0 && netUnit(l) + 0.5 < Number(costOf(l))) : [];
+
   const remaining = calc.total - Number(paid || 0);
   const needParty = !isProforma && remaining > 0 && !party;
-  const valid = !allBranches && lines.length > 0 && lines.every((l) => Number(l.quantity) > 0 && (isSale ? Number(l.unitPrice) > 0 : l.unitPrice !== '')) && !vat.missing && overStock.length === 0 && !needParty && Number(paid || 0) <= calc.total;
+  const valid = !allBranches && lines.length > 0 && lines.every((l) => Number(l.quantity) > 0 && (isSale ? Number(l.unitPrice) > 0 : l.unitPrice !== '')) && !vat.missing && overStock.length === 0 && noCost.length === 0 && belowCost.length === 0 && !needParty && Number(paid || 0) <= calc.total;
 
   // Ctrl+Enter = ثبت فاکتور
   useEffect(() => {
@@ -220,6 +229,19 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
               </table></div>
             )}
             {overStock.length > 0 && <div className="callout red" style={{ margin: 12 }}>تعداد درخواستی از موجودی بیشتر است: {overStock.map((l) => l.name).join('، ')}</div>}
+            {noCost.length > 0 && (
+              <div className="callout red" style={{ margin: 12 }}>
+                <b>برای این کالا قیمت خرید ثبت نشده است و فروش آن ممکن نیست: {noCost.map((l) => l.name).join('، ')}</b>
+                <div className="sm">بدون قیمت خرید، سود و زیان درست محاسبه نمی‌شود. ابتدا فاکتور خرید این کالا را ثبت کنید یا قیمت خرید را از صفحه‌ی «کالاها» وارد کنید؛ سپس دوباره از همینجا اضافه‌ش کنید.</div>
+              </div>
+            )}
+            {belowCost.length > 0 && (
+              <div className="callout red" style={{ margin: 12 }}>
+                <b>قیمت فروش از قیمت خرید کمتر است — ثبت فاکتور ممکن نیست:</b>
+                {belowCost.map((l) => <div key={l.uid} className="sm">{l.name}: قیمت فروش {fmtMoney(Math.round(netUnit(l)))} ریال، قیمت خرید {fmtMoney(costOf(l))} ریال</div>)}
+                <div className="sm">قیمت فروش را اصلاح کنید. اگر قیمت خرید اشتباه ثبت شده، ابتدا آن را در فاکتور خرید یا صفحه‌ی «کالاها» اصلاح کنید.</div>
+              </div>
+            )}
           </section>
           <section className="sheet"><div className="sheet__body grid g2">
             <Field label="توضیحات فاکتور" className="span2"><textarea className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} style={{ minHeight: 60 }} /></Field>
