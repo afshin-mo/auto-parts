@@ -28,6 +28,54 @@ export class SalesService {
         return db.invoice.findFirst({ where: { tenantId, clientRequestId }, include: { items: { orderBy: { sortOrder: 'asc' } }, party: true } });
     }
 
+    /**
+     * نگهبان قیمت: فروش کالایی که قیمت خرید ندارد، یا زیر قیمت خرید، ممنوع است
+     * (بهای تمام‌شده و سود/زیان درست محاسبه نمی‌شود). اگر lotId مشخص باشد بهای همان ردیف ملاک است؛
+     * وگرنه کم‌قیمت‌ترین ردیف موجود کالا در انبار (بدون ردیف: قیمت خرید ثبت‌شده‌ی کالا).
+     */
+    private async assertPricesAboveCost(
+        tenantId: string,
+        warehouseId: string,
+        items: { productId: string; lotId?: string; unitPrice: number; discountPercent?: number }[],
+        byId: Map<string, { name: string; isService: boolean; purchasePrice: Prisma.Decimal | number }>,
+        averageCost: boolean,
+    ) {
+        const real = items.filter((it) => !byId.get(it.productId)?.isService);
+        if (!real.length) return;
+        const lots = await this.prisma.inventoryLot.findMany({
+            where: { tenantId, warehouseId, productId: { in: [...new Set(real.map((it) => it.productId))] }, quantity: { gt: 0 } },
+            select: { id: true, productId: true, unitCost: true },
+        });
+        const lotById = new Map(lots.map((l) => [l.id, Number(l.unitCost)]));
+        const lotsOf = new Map<string, number[]>();
+        lots.forEach((l) => lotsOf.set(l.productId, [...(lotsOf.get(l.productId) ?? []), Number(l.unitCost)]));
+
+        const noCost: string[] = [];
+        const below: string[] = [];
+        for (const it of real) {
+            const p = byId.get(it.productId)!;
+            let cost: number | undefined;
+            if (!averageCost && it.lotId && lotById.has(it.lotId)) cost = lotById.get(it.lotId);
+            else {
+                const positive = (lotsOf.get(it.productId) ?? []).filter((c) => c > 0);
+                cost = !averageCost && positive.length ? Math.min(...positive) : Number(p.purchasePrice);
+            }
+            if (!(Number(cost) > 0)) { if (!noCost.includes(p.name)) noCost.push(p.name); continue; }
+            const net = Number(it.unitPrice) * (1 - Number(it.discountPercent ?? 0) / 100);
+            if (net + 0.5 < Number(cost)) below.push(`«${p.name}» (قیمت فروش ${Math.round(net)} — قیمت خرید ${Math.round(Number(cost))} ریال)`);
+        }
+        if (noCost.length) {
+            throw new BadRequestException(
+                `برای کالای «${noCost.join('، ')}» قیمت خرید ثبت نشده است و فروش آن ممکن نیست. ابتدا فاکتور خرید مربوط به آن را ثبت کنید یا قیمت خرید کالا را از صفحه‌ی «کالاها» وارد کنید.`,
+            );
+        }
+        if (below.length) {
+            throw new BadRequestException(
+                `قیمت فروش از قیمت خرید کمتر است: ${below.join('؛ ')}. قیمت فروش را اصلاح کنید؛ اگر قیمت خرید اشتباه ثبت شده، ابتدا آن را در فاکتور خرید یا صفحه‌ی کالا اصلاح کنید.`,
+            );
+        }
+    }
+
     async createSale(tenantId: string, userId: string, dto: CreateSaleDto, ctx: BranchContext) {
         const replay = await this.findByClientRequest(this.prisma, tenantId, dto.clientRequestId);
         if (replay) return replay;
@@ -73,6 +121,9 @@ export class SalesService {
         const date = dto.date ? new Date(dto.date) : new Date();
         const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { settings: true } });
         const costMethod = (tenant.settings as { costMethod?: string } | null)?.costMethod === 'AVERAGE' ? 'AVERAGE' : undefined;
+
+        // نگهبان قیمت: بدون قیمت خرید یا زیر قیمت خرید نمی‌شود فروخت
+        await this.assertPricesAboveCost(tenantId, warehouse.id, items, byId, !!costMethod);
 
         return retryOnUnique(() =>
             this.prisma.$transaction(async (tx) => {
