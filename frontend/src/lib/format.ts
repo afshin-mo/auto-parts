@@ -13,8 +13,10 @@ export function fmtNum(n: number | string | null | undefined, digits = 0): strin
   if (Number.isNaN(v)) return '—';
   return toFa(v.toLocaleString('en-US', { maximumFractionDigits: digits })).replace(/,/g, '٬');
 }
-export const fmtMoney = (n: number | string | null | undefined) => (n === null || n === undefined ? '—' : `${fmtNum(n)}`);
-export const fmtMoneyUnit = (n: number | string | null | undefined) => `${fmtMoney(n)} ${CURRENCY}`;
+/** مبلغ همیشه همراه با واحد «ریال» نمایش داده می‌شود. برای عدد بدون واحد (مثلاً ستون اکسل) از fmtMoneyBare استفاده کنید. */
+export const fmtMoneyBare = (n: number | string | null | undefined) => fmtNum(n);
+export const fmtMoney = (n: number | string | null | undefined) => { const s = fmtNum(n); return s === '—' ? s : `${s} ${CURRENCY}`; };
+export const fmtMoneyUnit = fmtMoney;
 
 /** مبلغ کوتاه برای نمودار و کارت: ۱٫۲ میلیون */
 export function fmtCompact(n: number): string {
