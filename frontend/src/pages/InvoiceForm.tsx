@@ -45,13 +45,20 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
   const [updatePrice, setUpdatePrice] = useState(true);
   const [search, setSearch] = useState(''); const [idx, setIdx] = useState(0);
   const [errs, setErrs] = useState<string[]>([]);
-  const dq = useDebounced(search, 200);
+  const dq = useDebounced(search, 350);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { data: hits } = useQuery({ queryKey: ['posearch', dq], enabled: dq.length >= 1, queryFn: async () => (await api.get<LookupHit[]>('/products/lookup', { q: dq, limit: 8 })).data });
+  // جایگزین‌ها (alternatives) فقط وقتی لازم‌اند که کالا ناموجود باشد؛ محاسبه‌ی آن‌ها برای هر نتیجه جستجو را کند می‌کرد
+  const { data: hits, isFetching: hitsLoading, isError: hitsError, error: hitsErr } = useQuery({
+    queryKey: ['posearch', dq],
+    enabled: dq.length >= 2,
+    retry: 1,
+    placeholderData: (prev) => prev,
+    queryFn: async () => (await api.get<LookupHit[]>('/products/lookup', { q: dq, limit: 8, alternatives: 'false' })).data,
+  });
 
   // افزودن کالا از آدرس ?product=ID (مثلاً از لیست کم‌موجودی)
-  useEffect(() => { const pid = sp.get('product') ?? sp.get('add'); if (pid) api.get<Product>(`/products/${pid}`).then((r) => add(r.data)); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { const pid = sp.get('product') ?? sp.get('add'); if (pid) api.get<Product>(`/products/${pid}`).then((r) => add(r.data)).catch((e: ApiError) => toast(e.message, 'error')); /* eslint-disable-next-line */ }, []);
 
   const addLine = (p: Product | LookupHit, stock: number, lot?: Lot, whStock?: number) => {
     setAltFor(null); setLotFor(null);
@@ -66,25 +73,39 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
   const add = async (p: Product | LookupHit) => {
     const stock = p.branchStock ?? p.totalStock;
     if (isSale && !isProforma && !p.isService && stock <= 0) {
-      const alts = (p as LookupHit).alternatives;
       toast(`«${p.name}» در این شعبه ناموجود است${p.otherBranchStock ? ' (در شعبه‌ی دیگر موجود است)' : ''}`, 'error');
-      if (alts?.length) setAltFor(p as LookupHit);
+      // جایگزین‌ها را فقط برای همین کالای ناموجود می‌گیریم
+      try {
+        let alts = (p as LookupHit).alternatives;
+        if (!alts?.length) {
+          const r = (await api.get<LookupHit[]>('/products/lookup', { q: p.sku, limit: 5 })).data;
+          alts = r.find((x) => x.id === p.id)?.alternatives ?? [];
+        }
+        if (alts?.length) setAltFor({ ...(p as LookupHit), alternatives: alts });
+      } catch { /* جایگزینی پیدا نشد؛ پیام ناموجود بودن کافی است */ }
       return;
     }
     if (askLot && !p.isService) {
-      const lots = (await api.get<{ lots: Lot[] }>('/inventory/lots', { productId: p.id, warehouseId: warehouseId || undefined })).data.lots;
-      const whStock = lots.reduce((n, l) => n + Number(l.quantity), 0);
-      if (lots.length > 1) { setLotFor({ p, lots }); setSearch(''); return; }   // چند قیمت: از کاربر بپرس
-      if (lots.length === 1) return addLine(p, lots[0].quantity, lots[0], whStock);
+      try {
+        const lots = (await api.get<{ lots: Lot[] }>('/inventory/lots', { productId: p.id, warehouseId: warehouseId || undefined })).data.lots;
+        const whStock = lots.reduce((n, l) => n + Number(l.quantity), 0);
+        if (lots.length > 1) { setLotFor({ p, lots }); setSearch(''); return; }   // چند قیمت: از کاربر بپرس
+        if (lots.length === 1) return addLine(p, lots[0].quantity, lots[0], whStock);
+      } catch (e) {
+        toast(`دریافت قیمت‌های خرید «${p.name}» ناموفق بود: ${(e as ApiError).message || 'خطای نامشخص'}`, 'error');
+        return;
+      }
     }
     addLine(p, stock);
   };
   // بارکدخوان‌ها بعد از اسکن سریع Enter می‌زنند، قبل از آن‌که نتیجه‌ی جستجو بیاید؛ پس خودمان مستقیم می‌پرسیم
   const enterSearch = async () => {
     const term = search.trim(); if (!term) return;
-    const fresh = term === dq && hits ? hits : (await api.get<LookupHit[]>('/products/lookup', { q: term, limit: 8 })).data;
-    const pick = fresh[term === dq ? idx : 0];
-    if (pick) add(pick); else toast('کالایی پیدا نشد', 'error');
+    try {
+      const fresh = term === dq && hits && !hitsLoading ? hits : (await api.get<LookupHit[]>('/products/lookup', { q: term, limit: 8, alternatives: 'false' })).data;
+      const pick = fresh[term === dq && hits && !hitsLoading ? idx : 0];
+      if (pick) add(pick); else toast('کالایی پیدا نشد', 'error');
+    } catch (e) { toast((e as ApiError).message || 'جستجو ناموفق بود', 'error'); }
   };
   const upd = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, k) => (k === i ? { ...l, ...patch } : l)));
 
@@ -139,7 +160,7 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
                     if (e.key === 'ArrowUp') { e.preventDefault(); setIdx((i) => Math.max(0, i - 1)); }
                     if (e.key === 'Enter') { e.preventDefault(); enterSearch(); }
                   }} />
-                <ScanButton onCode={async (c) => { const r = (await api.get<LookupHit[]>('/products/lookup', { q: c, limit: 3 })).data; if (r[0]) add(r[0]); else toast('کالایی با این بارکد پیدا نشد', 'error'); }} />
+                <ScanButton onCode={async (c) => { try { const r = (await api.get<LookupHit[]>('/products/lookup', { q: c, limit: 3, alternatives: 'false' })).data; if (r[0]) add(r[0]); else toast('کالایی با این بارکد پیدا نشد', 'error'); } catch (e) { toast((e as ApiError).message || 'جستجو ناموفق بود', 'error'); } }} />
               </div>
               {altFor && (
                 <div className="callout" style={{ margin: 12 }}>
@@ -165,10 +186,13 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
                   ))}
                 </div>
               )}
-              {dq.length >= 1 && hits && (
+              {dq.length >= 1 && (
                 <div className="hits">
-                  {hits.length === 0 && <div className="muted" style={{ padding: 14 }}>کالایی پیدا نشد</div>}
-                  {hits.map((p, i) => (
+                  {dq.length < 2 && <div className="muted" style={{ padding: 14 }}>حداقل دو حرف بنویسید…</div>}
+                  {dq.length >= 2 && hitsLoading && <div className="muted" style={{ padding: 14 }}>در حال جستجو…</div>}
+                  {dq.length >= 2 && hitsError && <div className="callout red" style={{ margin: 12 }}>جستجو ناموفق بود: {(hitsErr as ApiError)?.message || 'خطای نامشخص'}</div>}
+                  {dq.length >= 2 && hits && !hitsLoading && hits.length === 0 && <div className="muted" style={{ padding: 14 }}>کالایی پیدا نشد</div>}
+                  {dq.length >= 2 && hits && hits.map((p, i) => (
                     <button key={p.id} className={`hit ${i === idx ? 'on' : ''}`} onClick={() => add(p)}>
                       <span className="sku">{p.sku}</span>
                       <span className="hit__name">{p.name}<div className="hit__meta">{[p.brand?.name, p.oemCode && `OEM ${p.oemCode}`, p.location && `محل ${p.location}`].filter(Boolean).join(' | ')}</div></span>
