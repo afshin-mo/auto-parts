@@ -8,6 +8,7 @@ import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
 import '@fontsource/lalezar/arabic-400.css';
 import './styles/global.css';
+import './styles/compact.css';
 import App from './App';
 import { AuthProvider } from './lib/auth';
 import { UiProvider } from './components/ui';
