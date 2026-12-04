@@ -10,6 +10,8 @@ export class QueryInvoicesDto extends PaginationDto {
     @ApiPropertyOptional() @IsString() @IsOptional() partyId?: string;
     @ApiPropertyOptional() @IsDateString() @IsOptional() from?: string;
     @ApiPropertyOptional() @IsDateString() @IsOptional() to?: string;
+    /** 'true' = فاکتورهای کاملاً برگشت‌شده در فهرست نیایند */
+    @ApiPropertyOptional() @IsString() @IsOptional() hideReturned?: string;
 }
 
 export class CancelInvoiceDto {
