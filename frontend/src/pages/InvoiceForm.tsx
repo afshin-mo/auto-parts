@@ -216,12 +216,12 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
               <div className="empty"><Icon name="receipt" size={46} /><strong>فاکتور خالی است</strong><div>اولین کالا را از کادر بالا جستجو کنید</div></div>
             ) : (
               <div className="tbl-wrap"><table className="tbl tbl--cards">
-                <thead><tr><th>کالا</th><th style={{ width: 110 }}>تعداد</th><th style={{ width: 150 }}>قیمت واحد</th><th style={{ width: 90 }}>تخفیف ٪</th><th className="n" style={{ width: 130 }}>جمع ردیف</th><th style={{ width: 44 }} /></tr></thead>
+                <thead><tr><th>کالا</th><th style={{ width: 110 }}>تعداد</th><th style={{ width: 150 }}>قیمت واحد (ریال)</th><th style={{ width: 90 }}>تخفیف ٪</th><th className="n" style={{ width: 150 }}>جمع ردیف</th><th style={{ width: 44 }} /></tr></thead>
                 <tbody>{lines.map((l, i) => (
                   <tr key={l.uid}>
                     <td><div className="strong">{l.name}</div><div className="row sm" style={{ gap: 8 }}><span className="sku">{l.sku}</span>{isSale && !l.isService && <span className={`stock ${l.stock < Number(l.quantity) ? 'out' : ''} sm`}>{l.lotId ? 'موجود با این قیمت' : 'موجود'}: {toFa(l.stock)}</span>}{isSale && !l.isService && l.lotId && <span className="muted sm">موجودی انبار: {toFa(l.whStock ?? l.stock)}</span>}{l.lotId && <span className="muted sm">قیمت خرید: {fmtMoney(l.cost)}</span>}</div></td>
                     <td data-label="تعداد"><NumInput decimals value={l.quantity} onChange={(v) => upd(i, { quantity: v })} /></td>
-                    <td data-label="قیمت واحد"><NumInput money value={l.unitPrice} onChange={(v) => upd(i, { unitPrice: v })} /></td>
+                    <td data-label="قیمت واحد (ریال)"><NumInput money value={l.unitPrice} onChange={(v) => upd(i, { unitPrice: v })} /></td>
                     <td data-label="تخفیف ٪"><NumInput decimals value={l.discountPercent} onChange={(v) => upd(i, { discountPercent: v === '' ? '' : Math.min(100, v) })} placeholder="۰" /></td>
                     <td className="n strong" data-label="جمع ردیف">{fmtMoney(calc.items[i]?.net)}</td>
                     <td className="actions"><button className="btn btn--sm btn--icon btn--danger" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))} aria-label="حذف ردیف"><Icon name="trash" size={15} /></button></td>
@@ -238,7 +238,7 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
             {belowCost.length > 0 && (
               <div className="callout red" style={{ margin: 12 }}>
                 <b>قیمت فروش از قیمت خرید کمتر است — ثبت فاکتور ممکن نیست:</b>
-                {belowCost.map((l) => <div key={l.uid} className="sm">{l.name}: قیمت فروش {fmtMoney(Math.round(netUnit(l)))} ریال، قیمت خرید {fmtMoney(costOf(l))} ریال</div>)}
+                {belowCost.map((l) => <div key={l.uid} className="sm">{l.name}: قیمت فروش {fmtMoney(Math.round(netUnit(l)))}، قیمت خرید {fmtMoney(costOf(l))}</div>)}
                 <div className="sm">قیمت فروش را اصلاح کنید. اگر قیمت خرید اشتباه ثبت شده، ابتدا آن را در فاکتور خرید یا صفحه‌ی «کالاها» اصلاح کنید.</div>
               </div>
             )}
@@ -263,14 +263,14 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
           <section className="sheet"><div className="sheet__body">
             <div className="totals" style={{ width: '100%' }}>
               <div><span>جمع اقلام</span><b className="num">{fmtMoney(calc.subtotal)}</b></div>
-              <div className="row"><span className="grow">تخفیف کل</span><div style={{ width: 130 }}><NumInput money value={discount} onChange={setDiscount} placeholder="۰" /></div></div>
+              <div className="row"><span className="grow">تخفیف کل (ریال)</span><div style={{ width: 130 }}><NumInput money value={discount} onChange={setDiscount} placeholder="۰" /></div></div>
               <div><label className="check"><input type="checkbox" checked={vat.on} onChange={(e) => vat.setOn(e.target.checked)} />مالیات بر ارزش افزوده</label>{vat.on && <span className="row" style={{ gap: 4 }}><NumInput value={vat.raw} onChange={vat.setPercent} placeholder="درصد" /><span>٪</span></span>}<b className="num">{fmtMoney(calc.vatAmount)}</b></div>
               <div className="grand"><span>قابل پرداخت</span><span className="num">{fmtMoney(calc.total)}</span></div>
             </div>
             <div className="stack" style={{ marginTop: 14 }}>
               {!isProforma && <>
               <div className="grid g2">
-                <Field label={isSale ? 'دریافتی' : 'پرداختی'}><NumInput money value={paid} onChange={(v) => { setPaid(v); setPaidTouched(true); }} /></Field>
+                <Field label={isSale ? 'دریافتی (ریال)' : 'پرداختی (ریال)'}><NumInput money value={paid} onChange={(v) => { setPaid(v); setPaidTouched(true); }} /></Field>
                 <Field label="روش"><select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>{Object.entries(PAY_METHOD).filter(([k]) => k !== 'CHECK').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
               </div>
               <div className="chips">
@@ -278,7 +278,7 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
                 <button className="chip" onClick={() => { setPaid(Math.round(calc.total / 2)); setPaidTouched(true); }}>نصف</button>
                 <button className="chip" onClick={() => { setPaid(0); setPaidTouched(true); }}>نسیه</button>
               </div>
-              {remaining > 0 && <div className={`callout ${needParty ? 'red' : ''}`}>{needParty ? 'برای نسیه ابتدا ' + (isSale ? 'مشتری' : 'تأمین‌کننده') + ' را انتخاب کنید' : <>مانده حساب این فاکتور: <b>{fmtMoney(remaining)}</b> ریال</>}</div>}
+              {remaining > 0 && <div className={`callout ${needParty ? 'red' : ''}`}>{needParty ? 'برای نسیه ابتدا ' + (isSale ? 'مشتری' : 'تأمین‌کننده') + ' را انتخاب کنید' : <>مانده حساب این فاکتور: <b>{fmtMoney(remaining)}</b></>}</div>}
               {!isSale && <label className="check sm"><input type="checkbox" checked={updatePrice} onChange={(e) => setUpdatePrice(e.target.checked)} />قیمت خرید کالاها با این فاکتور به‌روز شود</label>}
               </>}
               <button className="btn btn--primary btn--block" style={{ height: 52, fontSize: 17 }} disabled={!valid || save.isPending} onClick={() => { setErrs([]); save.mutate(); }}>
