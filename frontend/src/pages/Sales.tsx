@@ -11,7 +11,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useUi } from '../components/ui';
 import { INVOICE_STATUS, fmtDate, fmtMoney, toFa } from '../lib/format';
 
-interface Inv { taxStatus?: string | null; id: string; invoiceNumber: string; date: string; status: string; totalAmount: number; paidAmount: number; remainingAmount: number; partyName?: string; party?: { name: string }; _count?: { items: number }; creator?: { name: string } }
+interface Inv { taxStatus?: string | null; id: string; invoiceNumber: string; date: string; status: string; totalAmount: number; paidAmount: number; remainingAmount: number; partyName?: string; party?: { name: string }; _count?: { items: number }; creator?: { name: string }; returnedAmount?: number; returnCount?: number; returnStatus?: 'NONE' | 'PARTIAL' | 'FULL' }
 
 /** فهرست فاکتورهای فروش یا خرید */
 export default function Sales({ kind }: { kind: 'sales' | 'purchases' }) {
@@ -22,8 +22,9 @@ export default function Sales({ kind }: { kind: 'sales' | 'purchases' }) {
   const [status, setStatus] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [hideReturned, setHideReturned] = useState(true);
   const dq = useDebounced(search);
-  const params = { page, limit: 15, search: dq || undefined, status: status || undefined, from: from || undefined, to: to || undefined };
+  const params = { page, limit: 15, search: dq || undefined, status: status || undefined, from: from || undefined, to: to || undefined, ...(isSale && hideReturned ? { hideReturned: 'true' } : {}) };
   const { data, isLoading } = useQuery({ queryKey: [kind, params], queryFn: () => api.get<Inv[]>(`/${kind}`, params) });
   const reset = () => { setPage(1); };
   const { data: mo } = useMoodian(); const qc = useQueryClient(); const { toast } = useUi();
@@ -52,19 +53,20 @@ export default function Sales({ kind }: { kind: 'sales' | 'purchases' }) {
           </Field>
           <Field label="از تاریخ"><JalaliDate value={from} onChange={(v) => { setFrom(v); reset(); }} clearable placeholder="—" /></Field>
           <Field label="تا تاریخ"><JalaliDate value={to} onChange={(v) => { setTo(v); reset(); }} clearable placeholder="—" /></Field>
+          {isSale && <label className="check sm" style={{ alignSelf: 'end', paddingBottom: 10 }}><input type="checkbox" checked={hideReturned} onChange={(e) => { setHideReturned(e.target.checked); reset(); }} />مخفی کردن فاکتورهای کاملاً برگشت‌شده (از فروش و سود کم می‌شوند)</label>}
         </div>
         <DataTable rows={data?.data} loading={isLoading} rowKey={(r) => r.id} onRow={(r) => nav(`/${kind}/${r.id}`)}
           empty={<Empty icon="receipt" title="فاکتوری پیدا نشد" hint="فیلترها را تغییر دهید یا فاکتور جدید بزنید" />}
-          rowClass={(r) => (r.status === 'CANCELLED' ? 'dim' : '')}
+          rowClass={(r) => (r.status === 'CANCELLED' || r.returnStatus === 'FULL' ? 'dim' : '')}
           cols={[
             { key: 'n', title: 'شماره', render: (r) => <span className="sku">{r.invoiceNumber}</span> },
             { key: 'd', title: 'تاریخ', render: (r) => fmtDate(r.date) },
             { key: 'p', title: isSale ? 'مشتری' : 'تأمین‌کننده', render: (r) => r.party?.name ?? r.partyName ?? (isSale ? 'مشتری متفرقه' : '—') },
             { key: 'c', title: 'اقلام', render: (r) => toFa(r._count?.items ?? 0) },
-            { key: 's', title: 'وضعیت', render: (r) => <Stamp tone={INVOICE_STATUS[r.status]?.tone ?? 'gray'}>{INVOICE_STATUS[r.status]?.label ?? r.status}</Stamp> },
+            { key: 's', title: 'وضعیت', render: (r) => <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}><Stamp tone={INVOICE_STATUS[r.status]?.tone ?? 'gray'}>{INVOICE_STATUS[r.status]?.label ?? r.status}</Stamp>{r.returnStatus === 'FULL' && <Stamp tone="red">برگشت کامل</Stamp>}{r.returnStatus === 'PARTIAL' && <Stamp tone="amber">برگشت جزئی</Stamp>}</span> },
             ...(showTax ? [{ key: 'tx', title: 'مودیان', render: (r: Inv) => { const t = TAX_STATUS[r.taxStatus ?? 'NOT_SENT']; return r.status === 'CANCELLED' ? '—' : <Stamp tone={t.tone}>{t.label}</Stamp>; } }] : []),
             { key: 'r', title: 'مانده', num: true, render: (r) => (r.status === 'CANCELLED' ? '—' : <span className={r.remainingAmount > 0 ? 't-neg' : ''}>{fmtMoney(r.remainingAmount)}</span>) },
-            { key: 't', title: 'مبلغ کل (ریال)', num: true, render: (r) => <b>{fmtMoney(r.totalAmount)}</b> },
+            { key: 't', title: 'مبلغ کل (ریال)', num: true, render: (r) => <><b>{fmtMoney(r.totalAmount)}</b>{(r.returnedAmount ?? 0) > 0 && <div className="muted sm">برگشتی: {fmtMoney(r.returnedAmount)} — خالص: {fmtMoney(r.totalAmount - (r.returnedAmount ?? 0))}</div>}</> },
           ]} />
         <Pager meta={data?.meta} onPage={setPage} />
       </section>

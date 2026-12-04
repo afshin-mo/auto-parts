@@ -12,6 +12,7 @@ import { retryOnUnique } from '../../common/utils/retry.util';
 import { buildMeta } from '../../common/dto/pagination.dto';
 import { BranchContext, branchFilter, requireActiveBranch } from '../../common/branch.context';
 import { resolveWarehouse, invoiceBranchCode } from '../../common/utils/branch.util';
+import { RETURN_TOLERANCE, returnedTotals, returnStatusOf } from './sales-returns.util';
 
 @Injectable()
 export class SalesService {
@@ -207,7 +208,17 @@ export class SalesService {
             ];
         }
 
-        const [data, total] = await this.prisma.$transaction(async (tx) => [
+        // فاکتورهای کاملاً برگشت‌شده (مجموع برگشتی‌های فعال ≥ مبلغ فاکتور) را در صورت درخواست از فهرست حذف می‌کنیم
+        if (q.hideReturned === 'true') {
+            const all = await returnedTotals(this.prisma, tenantId);
+            if (all.size) {
+                const origs = await this.prisma.invoice.findMany({ where: { tenantId, id: { in: [...all.keys()] } }, select: { id: true, totalAmount: true } });
+                const full = origs.filter((o) => (all.get(o.id)?.amount ?? 0) >= Number(o.totalAmount) - RETURN_TOLERANCE).map((o) => o.id);
+                if (full.length) where.id = { notIn: full };
+            }
+        }
+
+        const [rows, total] = await this.prisma.$transaction(async (tx) => [
             await tx.invoice.findMany({
                 where,
                 include: {
@@ -221,6 +232,14 @@ export class SalesService {
             }),
             await tx.invoice.count({ where }),
         ] as const);
+
+        // وضعیت برگشت هر فاکتور در همین صفحه (برای نمایش در لیست و جلوگیری از اشتباه در سود و زیان)
+        const rets = rows.length ? await returnedTotals(this.prisma, tenantId, rows.map((r) => r.id)) : new Map<string, { amount: number; count: number }>();
+        const data = rows.map((r) => {
+            const ret = rets.get(r.id);
+            const returnedAmount = ret?.amount ?? 0;
+            return { ...r, returnedAmount, returnCount: ret?.count ?? 0, returnStatus: returnStatusOf(Number(r.totalAmount), returnedAmount) };
+        });
         return { data, meta: buildMeta(total, page, limit) };
     }
 
