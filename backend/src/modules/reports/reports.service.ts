@@ -3,18 +3,12 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { BranchContext, branchFilter, branchSql } from '../../common/branch.context';
 import { jalaliMonthStart, startOfDay, toJalali, JALALI_MONTHS } from '../../common/utils/jalali.util';
-import { EFF_DATE } from './effective-date';
+import { FROM_INV, IS_PREV_RETURN, ReturnsMode, effDate } from './effective-date';
 
 /** منطقه‌ی زمانی سرور؛ «روز» در SQL باید با روز محلیِ JS (startOfDay) یکی باشد */
 const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const VALID = { status: { notIn: ['CANCELLED', 'DRAFT'] as ('CANCELLED' | 'DRAFT')[] }, deletedAt: null };
-
-/**
- * نکته‌ی تاریخ برگشتی: در همه‌ی گزارش‌های فروش و سود و زیان، فاکتور برگشتی با «تاریخ فاکتور فروش اصلی»
- * حساب می‌شود (EFF_DATE)، نه تاریخ ثبت برگشتی؛ تا سود روز برگشت منفی نشود.
- */
-const FROM_INV = Prisma.sql`FROM invoices i LEFT JOIN invoices o ON o.id = i.original_invoice_id`;
 
 @Injectable()
 export class ReportsService {
@@ -37,15 +31,16 @@ export class ReportsService {
             const monthStart = jalaliMonthStart();
             const since30 = new Date(today.getTime() - 29 * 86400000);
 
-            // فروش خالص = فروش − برگشت از فروش (برگشتی در تاریخ فاکتور اصلی حساب می‌شود)
+            // فروش خالص = فروش − برگشت از فروش (برگشتی در تاریخ ثبت خودش)؛ returnsPrev = برگشتی امروزِ فاکتورهای روزهای قبل
             const sum = async (from: Date) => {
-                const r = await tx.$queryRaw<{ total: number; count: number }[]>(Prisma.sql`
+                const r = await tx.$queryRaw<{ total: number; count: number; returns_prev: number }[]>(Prisma.sql`
                     SELECT COALESCE(SUM(CASE WHEN i.invoice_type = 'SALE' THEN i.total_amount ELSE -i.total_amount END), 0)::float8 AS total,
-                           (COUNT(*) FILTER (WHERE i.invoice_type = 'SALE'))::int AS count
+                           (COUNT(*) FILTER (WHERE i.invoice_type = 'SALE'))::int AS count,
+                           COALESCE(SUM(CASE WHEN ${IS_PREV_RETURN} THEN i.total_amount ELSE 0 END), 0)::float8 AS returns_prev
                       ${FROM_INV}
                      WHERE i.tenant_id = ${tenantId} AND i.invoice_type IN ('SALE', 'SALE_RETURN') AND i.status NOT IN ('CANCELLED', 'DRAFT')
-                       AND i.deleted_at IS NULL AND ${branchSql(ctx, 'i.branch_id')} AND ${EFF_DATE} >= ${from}`);
-                return { _sum: { totalAmount: Number(r[0]?.total ?? 0) }, _count: Number(r[0]?.count ?? 0) };
+                       AND i.deleted_at IS NULL AND ${branchSql(ctx, 'i.branch_id')} AND i.date >= ${from}`);
+                return { _sum: { totalAmount: Number(r[0]?.total ?? 0) }, _count: Number(r[0]?.count ?? 0), returnsPrev: Number(r[0]?.returns_prev ?? 0) };
             };
 
             const [todayAgg, monthAgg, receivable, payable, dueChecks, recent, last30, lowStock] = await Promise.all([
@@ -64,10 +59,10 @@ export class ReportsService {
                 }),
                 // جمع روزانه در خود دیتابیس (به‌جای آوردن همه‌ی فاکتورهای ۳۰ روز)؛ «روز» همان روز محلیِ سرور است، مثل startOfDay
                 tx.$queryRaw<{ day: string; invoice_type: string; total: number }[]>(Prisma.sql`
-                    SELECT ((${EFF_DATE} AT TIME ZONE 'UTC') AT TIME ZONE ${TZ})::date::text AS day, i.invoice_type::text AS invoice_type, COALESCE(SUM(i.total_amount), 0)::float8 AS total
-                      ${FROM_INV}
-                     WHERE i.tenant_id = ${tenantId} AND i.invoice_type IN ('SALE', 'SALE_RETURN') AND i.status NOT IN ('CANCELLED', 'DRAFT')
-                       AND i.deleted_at IS NULL AND ${branchSql(ctx, 'i.branch_id')} AND ${EFF_DATE} >= ${since30}
+                    SELECT ((date AT TIME ZONE 'UTC') AT TIME ZONE ${TZ})::date::text AS day, invoice_type::text AS invoice_type, COALESCE(SUM(total_amount), 0)::float8 AS total
+                      FROM invoices
+                     WHERE tenant_id = ${tenantId} AND invoice_type IN ('SALE', 'SALE_RETURN') AND status NOT IN ('CANCELLED', 'DRAFT')
+                       AND deleted_at IS NULL AND ${branchSql(ctx, 'branch_id')} AND date >= ${since30}
                      GROUP BY 1, 2`),
                 // تعداد کالاهای کم‌موجودی در دیتابیس (به‌جای آوردن همه‌ی کالاها با ردیف‌های موجودی)
                 tx.$queryRaw<{ n: number }[]>(Prisma.sql`
@@ -88,8 +83,8 @@ export class ReportsService {
             const lowStockCount = lowStock[0]?.n ?? 0;
 
             return {
-                today: { total: Number(todayAgg._sum.totalAmount ?? 0), count: todayAgg._count },
-                month: { total: Number(monthAgg._sum.totalAmount ?? 0), count: monthAgg._count },
+                today: { total: Number(todayAgg._sum.totalAmount ?? 0), count: todayAgg._count, returnsPrev: todayAgg.returnsPrev },
+                month: { total: Number(monthAgg._sum.totalAmount ?? 0), count: monthAgg._count, returnsPrev: monthAgg.returnsPrev },
                 receivable: Number(receivable._sum.currentBalance ?? 0),
                 payable: Number(payable._sum.currentBalance ?? 0),
                 lowStockCount,
@@ -100,42 +95,51 @@ export class ReportsService {
             }, { maxWait: 10_000, timeout: 20_000 });
     }
 
-    /** خلاصه فروش به تفکیک روز یا ماه شمسی */
-    async salesSummary(tenantId: string, ctx: BranchContext, from?: string, to?: string, groupBy: 'day' | 'month' = 'day') {
+    /**
+     * خلاصه فروش به تفکیک روز یا ماه شمسی. هر ردیف: sales = فروش ناخالص، returns = برگشتی‌های حساب‌شده،
+     * returnsPrev = برگشتی از فاکتورهای فروش روزهای قبل، total = خالص.
+     */
+    async salesSummary(tenantId: string, ctx: BranchContext, from?: string, to?: string, groupBy: 'day' | 'month' = 'day', mode: ReturnsMode = 'ACTUAL') {
         const { start, end } = this.range(from, to);
-        // برگشتی‌ها در تاریخ فاکتور فروش اصلی می‌نشینند
-        const invoices = await this.prisma.$transaction((tx) => tx.$queryRaw<{ date: Date; invoiceType: string; subtotal: number; discountAmount: number; vatAmount: number; totalAmount: number }[]>(Prisma.sql`
-            SELECT ${EFF_DATE} AS date, i.invoice_type::text AS "invoiceType", i.subtotal::float8 AS subtotal, i.discount_amount::float8 AS "discountAmount",
+        const EFF = effDate(mode);
+        const invoices = await this.prisma.$transaction((tx) => tx.$queryRaw<{ date: Date; invoiceType: string; isPrev: boolean; subtotal: number; discountAmount: number; vatAmount: number; totalAmount: number }[]>(Prisma.sql`
+            SELECT ${EFF} AS date, i.invoice_type::text AS "invoiceType", ${IS_PREV_RETURN} AS "isPrev", i.subtotal::float8 AS subtotal, i.discount_amount::float8 AS "discountAmount",
                    i.vat_amount::float8 AS "vatAmount", i.total_amount::float8 AS "totalAmount"
               ${FROM_INV}
              WHERE i.tenant_id = ${tenantId} AND i.invoice_type IN ('SALE', 'SALE_RETURN') AND i.status NOT IN ('CANCELLED', 'DRAFT')
-               AND i.deleted_at IS NULL AND ${branchSql(ctx, 'i.branch_id')} AND ${EFF_DATE} >= ${start} AND ${EFF_DATE} <= ${end}`));
+               AND i.deleted_at IS NULL AND ${branchSql(ctx, 'i.branch_id')} AND ${EFF} >= ${start} AND ${EFF} <= ${end}`));
 
-        const buckets = new Map<string, { label: string; sort: number; count: number; subtotal: number; discount: number; vat: number; total: number }>();
+        const buckets = new Map<string, { label: string; sort: number; count: number; sales: number; returns: number; returnsPrev: number; subtotal: number; discount: number; vat: number; total: number }>();
         for (const i of invoices) {
             const j = toJalali(i.date);
             const key = groupBy === 'month' ? `${j.jy}-${j.jm}` : `${j.jy}-${j.jm}-${j.jd}`;
             const label = groupBy === 'month' ? `${JALALI_MONTHS[j.jm - 1]} ${j.jy}` : `${j.jy}/${String(j.jm).padStart(2, '0')}/${String(j.jd).padStart(2, '0')}`;
-            const b = buckets.get(key) ?? { label, sort: startOfDay(i.date).getTime(), count: 0, subtotal: 0, discount: 0, vat: 0, total: 0 };
-            const sign = i.invoiceType === 'SALE_RETURN' ? -1 : 1;
-            if (sign === 1) b.count++;
-            b.subtotal += sign * Number(i.subtotal);
-            b.discount += sign * Number(i.discountAmount);
-            b.vat += sign * Number(i.vatAmount);
-            b.total += sign * Number(i.totalAmount);
+            const b = buckets.get(key) ?? { label, sort: startOfDay(i.date).getTime(), count: 0, sales: 0, returns: 0, returnsPrev: 0, subtotal: 0, discount: 0, vat: 0, total: 0 };
+            const isReturn = i.invoiceType === 'SALE_RETURN';
+            const sign = isReturn ? -1 : 1;
+            if (isReturn && i.isPrev) b.returnsPrev += Number(i.totalAmount);   // همیشه نمایش داده می‌شود
+            const excluded = mode === 'EXCLUDE_PREV' && isReturn && i.isPrev;
+            if (!excluded) {
+                if (!isReturn) { b.count++; b.sales += Number(i.totalAmount); } else b.returns += Number(i.totalAmount);
+                b.subtotal += sign * Number(i.subtotal);
+                b.discount += sign * Number(i.discountAmount);
+                b.vat += sign * Number(i.vatAmount);
+                b.total += sign * Number(i.totalAmount);
+            }
             if (startOfDay(i.date).getTime() < b.sort) b.sort = startOfDay(i.date).getTime();
             buckets.set(key, b);
         }
         const rows = [...buckets.values()].sort((a, b) => a.sort - b.sort);
         return {
-            from: start, to: end, groupBy, rows,
-            totals: rows.reduce((t, r) => ({ count: t.count + r.count, total: t.total + r.total, vat: t.vat + r.vat, discount: t.discount + r.discount }), { count: 0, total: 0, vat: 0, discount: 0 }),
+            from: start, to: end, groupBy, mode, rows,
+            totals: rows.reduce((t, r) => ({ count: t.count + r.count, total: t.total + r.total, vat: t.vat + r.vat, discount: t.discount + r.discount, sales: t.sales + r.sales, returns: t.returns + r.returns, returnsPrev: t.returnsPrev + r.returnsPrev }), { count: 0, total: 0, vat: 0, discount: 0, sales: 0, returns: 0, returnsPrev: 0 }),
         };
     }
 
-    async topProducts(tenantId: string, ctx: BranchContext, from?: string, to?: string, limit = 10) {
+    async topProducts(tenantId: string, ctx: BranchContext, from?: string, to?: string, limit = 10, mode: ReturnsMode = 'ACTUAL') {
         const bf = branchFilter(ctx);
         const { start, end } = this.range(from, to);
+        const EFF = effDate(mode);
         const items = await this.prisma.invoiceItem.groupBy({
             by: ['productId', 'productName', 'sku'],
             where: { invoice: { tenantId, invoiceType: 'SALE', ...VALID, AND: [bf], date: { gte: start, lte: end } } },
@@ -143,12 +147,12 @@ export class ReportsService {
             orderBy: { _sum: { totalPrice: 'desc' } },
             take: limit,
         });
-        // برگشتی‌ها با تاریخ فاکتور فروش اصلی
         const back = await this.prisma.$transaction((tx) => tx.$queryRaw<{ product_id: string; quantity: number; total: number }[]>(Prisma.sql`
             SELECT ii.product_id AS product_id, COALESCE(SUM(ii.quantity), 0)::float8 AS quantity, COALESCE(SUM(ii.total_price), 0)::float8 AS total
               FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id LEFT JOIN invoices o ON o.id = i.original_invoice_id
              WHERE i.tenant_id = ${tenantId} AND i.invoice_type = 'SALE_RETURN' AND i.status NOT IN ('CANCELLED', 'DRAFT') AND i.deleted_at IS NULL
-               AND ${branchSql(ctx, 'i.branch_id')} AND ${EFF_DATE} >= ${start} AND ${EFF_DATE} <= ${end}
+               AND ${branchSql(ctx, 'i.branch_id')} AND ${EFF} >= ${start} AND ${EFF} <= ${end}
+               ${mode === 'EXCLUDE_PREV' ? Prisma.sql`AND NOT ${IS_PREV_RETURN}` : Prisma.empty}
              GROUP BY ii.product_id`));
         const ret = new Map(back.map((b) => [b.product_id, b]));
         return items
@@ -160,37 +164,56 @@ export class ReportsService {
             .sort((a, b) => b.revenue - a.revenue);
     }
 
-    /** سود ناخالص = فروش خالص (بدون مالیات) − بهای تمام‌شده ؛ سود خالص = سود ناخالص − هزینه‌ها */
-    async profit(tenantId: string, ctx: BranchContext, from?: string, to?: string) {
+    /**
+     * سود ناخالص = فروش خالص (بدون مالیات) − بهای تمام‌شده ؛ سود خالص = سود ناخالص − هزینه‌ها.
+     * mode نحوه‌ی حساب برگشتی را مشخص می‌کند (effective-date.ts). خروجی returns می‌گوید چه برگشتی‌هایی در بازه بوده‌اند
+     * و کدام از آن‌ها مربوط به فاکتورهای فروش روزهای قبل هستند (علت کاهش سود در آن بازه).
+     */
+    async profit(tenantId: string, ctx: BranchContext, from?: string, to?: string, mode: ReturnsMode = 'ACTUAL') {
         const { start, end } = this.range(from, to);
         const bf = branchFilter(ctx);
+        const EFF = effDate(mode);
         const [revRows, cogsRows, exp] = await Promise.all([
-            // درآمد خالص: فروش − برگشتی؛ برگشتی در تاریخ فاکتور فروش اصلی (EFF_DATE)
-            this.prisma.$transaction((tx) => tx.$queryRaw<{ revenue: number }[]>(Prisma.sql`
-                SELECT COALESCE(SUM(CASE WHEN i.invoice_type = 'SALE' THEN i.subtotal - i.discount_amount ELSE -(i.subtotal - i.discount_amount) END), 0)::float8 AS revenue
+            this.prisma.$transaction((tx) => tx.$queryRaw<{ sales: number; ret: number; ret_prev: number; ret_n: number; prev_n: number }[]>(Prisma.sql`
+                SELECT COALESCE(SUM(CASE WHEN i.invoice_type = 'SALE' THEN i.subtotal - i.discount_amount ELSE 0 END), 0)::float8 AS sales,
+                       COALESCE(SUM(CASE WHEN i.invoice_type = 'SALE_RETURN' THEN i.subtotal - i.discount_amount ELSE 0 END), 0)::float8 AS ret,
+                       COALESCE(SUM(CASE WHEN ${IS_PREV_RETURN} THEN i.subtotal - i.discount_amount ELSE 0 END), 0)::float8 AS ret_prev,
+                       (COUNT(*) FILTER (WHERE i.invoice_type = 'SALE_RETURN'))::int AS ret_n,
+                       (COUNT(*) FILTER (WHERE ${IS_PREV_RETURN}))::int AS prev_n
                   ${FROM_INV}
                  WHERE i.tenant_id = ${tenantId} AND i.invoice_type IN ('SALE', 'SALE_RETURN') AND i.status NOT IN ('CANCELLED', 'DRAFT') AND i.deleted_at IS NULL
-                   AND ${branchSql(ctx, 'i.branch_id')} AND ${EFF_DATE} >= ${start} AND ${EFF_DATE} <= ${end}`)),
-            // بها هم‌پایه با درآمد است: تاریخ (مؤثر)، وضعیت و شعبه از «فاکتور» می‌آید، نه زمان ثبت حرکت انبار.
+                   AND ${branchSql(ctx, 'i.branch_id')} AND ${EFF} >= ${start} AND ${EFF} <= ${end}`)),
+            // بها هم‌پایه با درآمد است: تاریخ، وضعیت و شعبه از «فاکتور» می‌آید، نه زمان ثبت حرکت انبار.
             // حرکتِ برگشتیِ ناشی از «لغو فاکتور» عمداً نمی‌آید: فاکتور لغوشده کلاً از درآمد و بها حذف است.
-            this.prisma.$transaction((tx) => tx.$queryRaw<{ cogs: number }[]>(Prisma.sql`
-                SELECT COALESCE(SUM(CASE WHEN i.invoice_type = 'SALE' THEN t.total_cost ELSE -t.total_cost END), 0)::float8 AS cogs
+            this.prisma.$transaction((tx) => tx.$queryRaw<{ sales: number; ret: number; ret_prev: number }[]>(Prisma.sql`
+                SELECT COALESCE(SUM(CASE WHEN i.invoice_type = 'SALE' THEN t.total_cost ELSE 0 END), 0)::float8 AS sales,
+                       COALESCE(SUM(CASE WHEN i.invoice_type = 'SALE_RETURN' THEN t.total_cost ELSE 0 END), 0)::float8 AS ret,
+                       COALESCE(SUM(CASE WHEN ${IS_PREV_RETURN} THEN t.total_cost ELSE 0 END), 0)::float8 AS ret_prev
                   FROM inventory_transactions t
                   JOIN invoices i ON i.id = t.reference_id
                   LEFT JOIN invoices o ON o.id = i.original_invoice_id
                  WHERE t.tenant_id = ${tenantId} AND i.tenant_id = ${tenantId} AND t.reference_type = 'invoice'
                    AND ((i.invoice_type = 'SALE' AND t.transaction_type = 'SALE') OR (i.invoice_type = 'SALE_RETURN' AND t.transaction_type = 'SALE_RETURN'))
                    AND i.status NOT IN ('CANCELLED', 'DRAFT') AND i.deleted_at IS NULL
-                   AND ${branchSql(ctx, 'i.branch_id')} AND ${EFF_DATE} >= ${start} AND ${EFF_DATE} <= ${end}`)),
+                   AND ${branchSql(ctx, 'i.branch_id')} AND ${EFF} >= ${start} AND ${EFF} <= ${end}`)),
             this.prisma.expense.aggregate({ where: { tenantId, AND: [bf], date: { gte: start, lte: end } }, _sum: { amount: true } }),
         ]);
-        const revenue = Number(revRows[0]?.revenue ?? 0);
-        const cogs = Number(cogsRows[0]?.cogs ?? 0);
+        const r = revRows[0]; const c = cogsRows[0];
+        const salesRev = Number(r?.sales ?? 0), retRev = Number(r?.ret ?? 0), prevRev = Number(r?.ret_prev ?? 0);
+        const salesCogs = Number(c?.sales ?? 0), retCogs = Number(c?.ret ?? 0), prevCogs = Number(c?.ret_prev ?? 0);
+        const excludePrev = mode === 'EXCLUDE_PREV';
+        const revenue = salesRev - (excludePrev ? retRev - prevRev : retRev);
+        const cogs = salesCogs - (excludePrev ? retCogs - prevCogs : retCogs);
         const expenses = Number(exp._sum.amount ?? 0);
         const grossProfit = revenue - cogs;
         return {
-            from: start, to: end, revenue, cogs, grossProfit, expenses, netProfit: grossProfit - expenses,
+            from: start, to: end, mode, revenue, cogs, grossProfit, expenses, netProfit: grossProfit - expenses,
             marginPercent: revenue > 0 ? Math.round((grossProfit / revenue) * 1000) / 10 : 0,
+            // برگشتی‌های بازه (مبلغ‌ها مثبتند = کاهشی که به فروش/سود می‌دهند). prev = مربوط به فاکتور فروش روزهای قبل
+            returns: {
+                count: Number(r?.ret_n ?? 0), revenue: retRev, cogs: retCogs, profit: retRev - retCogs,
+                prev: { count: Number(r?.prev_n ?? 0), revenue: prevRev, cogs: prevCogs, profit: prevRev - prevCogs, counted: !excludePrev },
+            },
         };
     }
 
