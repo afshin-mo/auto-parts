@@ -4,6 +4,7 @@ import { IsDateString, IsIn, IsInt, IsOptional, Max, Min } from 'class-validator
 import { Type } from 'class-transformer';
 import { ReportsService } from './reports.service';
 import { ProfitDetailsService } from './profit-details.service';
+import { parseReturnsMode } from './effective-date';
 import { TenantId } from '../../common/decorators/tenant-id.decorator';
 import { BranchCtx } from '../../common/decorators/branch.decorator';
 import { BranchContext } from '../../common/branch.context';
@@ -16,6 +17,8 @@ class RangeQuery {
     @IsIn(['day', 'month']) @IsOptional() groupBy?: 'day' | 'month';
     @Type(() => Number) @IsInt() @Min(1) @Max(200) @IsOptional() limit?: number;
     @IsIn(['CUSTOMER', 'SUPPLIER']) @IsOptional() type?: 'CUSTOMER' | 'SUPPLIER';
+    /** نحوه‌ی حساب برگشتی: ACTUAL (تاریخ ثبت) | EXCLUDE_PREV (بدون برگشتی فاکتورهای روزهای قبل) | ORIGINAL (تاریخ فاکتور اصلی) */
+    @IsIn(['ACTUAL', 'EXCLUDE_PREV', 'ORIGINAL']) @IsOptional() returnsMode?: string;
 }
 
 @ApiTags('Reports')
@@ -34,21 +37,21 @@ export class ReportsController {
     @Get('sales')
     @Perm('reports.sales')
     sales(@TenantId() t: string, @BranchCtx() ctx: BranchContext, @Query() q: RangeQuery) {
-        return this.service.salesSummary(t, ctx, q.from, q.to, q.groupBy);
+        return this.service.salesSummary(t, ctx, q.from, q.to, q.groupBy, parseReturnsMode(q.returnsMode));
     }
 
     @Feature('reports')
     @Get('top-products')
     @Perm('reports.products')
     topProducts(@TenantId() t: string, @BranchCtx() ctx: BranchContext, @Query() q: RangeQuery) {
-        return this.service.topProducts(t, ctx, q.from, q.to, q.limit);
+        return this.service.topProducts(t, ctx, q.from, q.to, q.limit, parseReturnsMode(q.returnsMode));
     }
 
     @Feature('reports')
     @Get('profit')
     @Perm('reports.profit')
     profit(@TenantId() t: string, @BranchCtx() ctx: BranchContext, @Query() q: RangeQuery) {
-        return this.service.profit(t, ctx, q.from, q.to);
+        return this.service.profit(t, ctx, q.from, q.to, parseReturnsMode(q.returnsMode));
     }
 
     /** جزئیات سود و زیان به تفکیک فاکتور (برای مغایرت‌گیری، چاپ و اکسل) */
@@ -56,7 +59,7 @@ export class ReportsController {
     @Get('profit/details')
     @Perm('reports.profit')
     profitDetailsReport(@TenantId() t: string, @BranchCtx() ctx: BranchContext, @Query() q: RangeQuery) {
-        return this.profitDetails.details(t, ctx, q.from, q.to);
+        return this.profitDetails.details(t, ctx, q.from, q.to, parseReturnsMode(q.returnsMode));
     }
 
     @Feature('reports')
