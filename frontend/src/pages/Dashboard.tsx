@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -8,22 +9,34 @@ import { CHECK_STATUS, INVOICE_STATUS, daysUntil, fmtCompact, fmtDate, fmtDateMi
 import { weekdayIndex, todayISO } from '../lib/jalali';
 
 interface Dash {
-  today: { total: number; count: number }; month: { total: number; count: number }; receivable: number; payable: number; lowStockCount: number;
+  today: { total: number; count: number; returnsPrev?: number }; month: { total: number; count: number; returnsPrev?: number }; receivable: number; payable: number; lowStockCount: number;
   dueChecks: { id: string; checkNumber: string; checkType: string; amount: number; dueDate: string; party?: { name: string }; partyName?: string }[];
   recentInvoices: { id: string; invoiceNumber: string; date: string; totalAmount: number; status: string; partyName?: string; party?: { name: string } }[];
   salesLast30Days: { date: string; total: number }[];
 }
+interface DashProfit { grossProfit: number; netProfit: number; marginPercent: number; returns: { count: number; prev: { count: number; revenue: number; profit: number } } }
 
 export default function Dashboard() {
   const { user, has } = useAuth();
   const nav = useNavigate();
+  // نمایش امروز بدون محاسبه‌ی برگشتی‌هایِ فاکتورهای روزهای قبل (کاربر می‌تواند آن را خاموش/روشن کند)
+  const [excludePrev, setExcludePrev] = useState(false);
+  const today = todayISO();
+  const showMoney = has('reports.sales', 'reports.profit');
   const { data, isLoading } = useQuery({ queryKey: ['dashboard'], queryFn: async () => (await api.get<Dash>('/reports/dashboard')).data });
+  const profit = useQuery({
+    enabled: has('reports.profit'), queryKey: ['dash-profit', today, excludePrev],
+    queryFn: async () => (await api.get<DashProfit>('/reports/profit', { from: today, to: today, returnsMode: excludePrev ? 'EXCLUDE_PREV' : 'ACTUAL' })).data,
+  });
   if (isLoading || !data) return <Loading />;
 
   const max = Math.max(...data.salesLast30Days.map((d) => d.total), 1);
   const total30 = data.salesLast30Days.reduce((s, d) => s + d.total, 0);
-  const today = todayISO();
-  const showMoney = has('reports.sales', 'reports.profit');
+  const prevToday = data.today.returnsPrev ?? 0, prevMonth = data.month.returnsPrev ?? 0;
+  // با تیک «بدون برگشتی روزهای قبل» فروش خالص بدون کسر آن برگشتی‌ها نمایش داده می‌شود
+  const todayTotal = excludePrev ? data.today.total + prevToday : data.today.total;
+  const monthTotal = excludePrev ? data.month.total + prevMonth : data.month.total;
+  const pp = profit.data?.returns.prev;
 
   return (
     <>
@@ -31,17 +44,45 @@ export default function Dashboard() {
         <Link to="/sales/new" className="btn btn--yellow"><Icon name="plus" size={18} />فاکتور فروش جدید</Link>
       </PageHead>
 
+      {showMoney && (
+        <div className="callout sm" style={{ marginBottom: 14 }}>
+          <label className="check"><input type="checkbox" checked={excludePrev} onChange={(e) => setExcludePrev(e.target.checked)} /><b>نمایش امروز بدون محاسبه‌ی برگشتیِ فاکتورهای روزهای قبل</b></label>
+          <div className="muted" style={{ marginTop: 4 }}>
+            مبالغ فروش و سود اینجا «خالص» هستند (فروش منهای برگشتی) و هر برگشتی در روزِ ثبت خودش کم می‌شود. اگر برگشتیِ فروش روزهای قبل امروز ثبت شده باشد، فروش و سود امروز کم یا منفی دیده می‌شود. با روشن کردن این گزینه، امروز و این ماه بدون آن برگشتی‌ها حساب می‌شوند.
+          </div>
+        </div>
+      )}
+      {showMoney && (prevToday > 0 || prevMonth > 0) && (
+        <div className="callout" style={{ marginBottom: 14 }}>
+          <b>درباره‌ی برگشتی‌ها:</b>
+          {prevToday > 0 && <> امروز {fmtMoney(prevToday)} برگشتی از فاکتورهای فروشِ روزهای قبل ثبت شده {excludePrev ? 'و در این نمایش از فروش امروز کم نشده است' : 'و از فروش امروز کم شده است؛ به همین دلیل فروش امروز کم یا منفی دیده می‌شود ولی فروش روزهای قبل تغییری نکرده'}.</>}
+          {prevMonth > 0 && <> در این ماه جمع برگشتی فاکتورهای روزهای قبل: {fmtMoney(prevMonth)}.</>}
+          {' '}برای حساب آن‌ها در تاریخ فاکتور اصلی، از «گزارش‌ها» گزینه‌ی «نحوه‌ی حساب فاکتورهای برگشتی» را تغییر دهید.
+        </div>
+      )}
+
       <div className="signs">
         <div className="sign sign--green"><div className="sign__in">
-          <span className="sign__label"><Icon name="receipt" size={16} />فروش امروز</span>
-          <span className="sign__value num">{fmtNum(data.today.total)}<small>ریال</small></span>
-          <span className="sign__sub">{toFa(data.today.count)} فاکتور</span>
+          <span className="sign__label"><Icon name="receipt" size={16} />فروش امروز (خالص)</span>
+          <span className="sign__value num">{fmtNum(todayTotal)}<small>ریال</small></span>
+          <span className="sign__sub">{toFa(data.today.count)} فاکتور · {excludePrev ? 'بدون برگشتی روزهای قبل' : 'پس از کسر برگشتی‌های امروز'}</span>
         </div></div>
         <div className="sign sign--blue"><div className="sign__in">
-          <span className="sign__label"><Icon name="chart" size={16} />فروش این ماه</span>
-          <span className="sign__value num">{fmtCompact(data.month.total)}<small>ریال</small></span>
-          <span className="sign__sub">{toFa(data.month.count)} فاکتور از اول ماه شمسی</span>
+          <span className="sign__label"><Icon name="chart" size={16} />فروش این ماه (خالص)</span>
+          <span className="sign__value num">{fmtCompact(monthTotal)}<small>ریال</small></span>
+          <span className="sign__sub">{toFa(data.month.count)} فاکتور از اول ماه شمسی{excludePrev && prevMonth > 0 ? ' · بدون برگشتی روزهای قبل' : ''}</span>
         </div></div>
+        {has('reports.profit') && (
+          <div className="sign sign--yellow"><div className="sign__in">
+            <span className="sign__label"><Icon name="chart" size={16} />سود ناخالص امروز</span>
+            <span className={`sign__value num ${(profit.data?.grossProfit ?? 0) < 0 ? 't-neg' : ''}`}>{profit.data ? fmtNum(profit.data.grossProfit) : '—'}<small>ریال</small></span>
+            <span className="sign__sub">
+              {!profit.data ? 'در حال محاسبه…'
+                : excludePrev ? `بدون ${toFa(pp?.count ?? 0)} برگشتی روزهای قبل${(pp?.count ?? 0) > 0 ? ` (اثر روی سود: ${fmtCompact(pp?.profit ?? 0)})` : ''}`
+                  : (pp?.count ?? 0) > 0 ? `شامل کسر ${toFa(pp?.count ?? 0)} برگشتی روزهای قبل (${fmtCompact(pp?.profit ?? 0)})` : 'پس از کسر برگشتی‌ها'}
+            </span>
+          </div></div>
+        )}
         {showMoney ? (
           <div className="sign sign--dark"><div className="sign__in">
             <span className="sign__label"><Icon name="wallet" size={16} />طلب از مشتریان</span>
@@ -63,7 +104,7 @@ export default function Dashboard() {
 
       <div className="grid split split--16" style={{ alignItems: 'start' }}>
         <section className="sheet">
-          <div className="sheet__head"><h2>فروش ۳۰ روز اخیر</h2><span className="muted grow">جمع: {fmtMoney(total30)} ریال</span></div>
+          <div className="sheet__head"><h2>فروش ۳۰ روز اخیر</h2><span className="muted grow">جمع: {fmtMoney(total30)}</span></div>
           <div className="sheet__body">
             <div className="bars" dir="rtl">
               {data.salesLast30Days.map((d) => {

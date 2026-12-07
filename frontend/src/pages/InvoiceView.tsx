@@ -79,6 +79,11 @@ export default function InvoiceView({ kind }: { kind: Kind }) {
 
       {expired && <div className="callout red no-print" style={{ marginBottom: 14 }}>اعتبار این پیش‌فاکتور تمام شده است؛ پیش از تبدیل، قیمت‌ها را با قیمت روز مقایسه کنید.</div>}
       {isPf && inv.convertedTo && <div className="callout blue no-print" style={{ marginBottom: 14 }}>این پیش‌فاکتور به فاکتور <Link to={`/sales/${inv.convertedTo.id}`}><span className="sku">{inv.convertedTo.invoiceNumber}</span></Link> تبدیل شده است.</div>}
+      {isRet && inv.invoiceType === 'SALE_RETURN' && !cancelled && (
+        <div className="callout no-print" style={{ marginBottom: 14 }}>
+          <b>نحوه‌ی حساب این برگشتی در گزارش‌ها:</b> در گزارش‌های فروش و سود و زیان، این برگشتی در روزِ ثبت خودش ({fmtDate(inv.date)}) از فروش کم می‌شود{inv.original ? <>، نه در تاریخ فاکتور فروش اصلی ({inv.original.invoiceNumber})</> : null}. اگر فاکتور اصلی مربوط به روزهای قبل باشد، سود آن روزها تغییر نمی‌کند و کسر در همین روز دیده می‌شود؛ این همان دلیل کم یا منفی شدن سود آن روز است. در «گزارش‌ها» می‌توانید نحوه‌ی حساب را عوض کنید.
+        </div>
+      )}
 
       <div className="invoice">
         <div className="invoice__top">
@@ -164,7 +169,7 @@ export default function InvoiceView({ kind }: { kind: Kind }) {
         <div className="stack">
           {modal === 'convert'
             ? <div className="callout blue sm">با تبدیل، کالاها از انبار کم و فاکتور فروش با همین قیمت‌ها صادر می‌شود. اگر موجودی کافی نباشد، تبدیل انجام نمی‌شود.</div>
-            : <div className="callout blue">مانده فاکتور: <b>{fmtMoney(inv.remainingAmount)}</b> ریال</div>}
+            : <div className="callout blue">مانده فاکتور: <b>{fmtMoney(inv.remainingAmount)}</b></div>}
           <Field label={modal === 'convert' ? 'مبلغ دریافتی همین حالا (اختیاری)' : 'مبلغ'} required={modal === 'pay'}><NumInput money value={amount} onChange={setAmount} autoFocus placeholder="۰" /></Field>
           {modal === 'convert' && <div className="chips"><button className="chip" onClick={() => setAmount(inv.totalAmount)}>تسویه کامل</button><button className="chip" onClick={() => setAmount(0)}>نسیه</button></div>}
           <div className="grid g2">
