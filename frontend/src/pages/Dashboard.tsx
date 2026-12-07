@@ -8,7 +8,7 @@ import { CHECK_STATUS, INVOICE_STATUS, daysUntil, fmtCompact, fmtDate, fmtDateMi
 import { weekdayIndex, todayISO } from '../lib/jalali';
 
 interface Dash {
-  today: { total: number; count: number }; month: { total: number; count: number }; receivable: number; payable: number; lowStockCount: number;
+  today: { total: number; count: number; returnsPrev?: number }; month: { total: number; count: number; returnsPrev?: number }; receivable: number; payable: number; lowStockCount: number;
   dueChecks: { id: string; checkNumber: string; checkType: string; amount: number; dueDate: string; party?: { name: string }; partyName?: string }[];
   recentInvoices: { id: string; invoiceNumber: string; date: string; totalAmount: number; status: string; partyName?: string; party?: { name: string } }[];
   salesLast30Days: { date: string; total: number }[];
@@ -24,6 +24,7 @@ export default function Dashboard() {
   const total30 = data.salesLast30Days.reduce((s, d) => s + d.total, 0);
   const today = todayISO();
   const showMoney = has('reports.sales', 'reports.profit');
+  const prevToday = data.today.returnsPrev ?? 0, prevMonth = data.month.returnsPrev ?? 0;
 
   return (
     <>
@@ -31,14 +32,23 @@ export default function Dashboard() {
         <Link to="/sales/new" className="btn btn--yellow"><Icon name="plus" size={18} />فاکتور فروش جدید</Link>
       </PageHead>
 
+      {showMoney && (prevToday > 0 || prevMonth > 0) && (
+        <div className="callout" style={{ marginBottom: 14 }}>
+          <b>درباره‌ی برگشتی‌ها:</b> مبالغ فروش اینجا «خالص» هستند (فروش منهای برگشتی) و هر برگشتی در روزِ ثبت خودش کم می‌شود.
+          {prevToday > 0 && <> امروز {fmtMoney(prevToday)} برگشتی از فاکتورهای فروشِ روزهای قبل ثبت شده و از فروش امروز کم شده است؛ به همین دلیل فروش امروز کم یا منفی دیده می‌شود ولی فروش روزهای قبل تغییری نکرده.</>}
+          {prevMonth > 0 && <> در این ماه جمع برگشتی فاکتورهای روزهای قبل: {fmtMoney(prevMonth)}.</>}
+          {' '}برای دیدن سود بدون این برگشتی‌ها یا حساب آن‌ها در تاریخ فاکتور اصلی، از «گزارش‌ها» گزینه‌ی «نحوه‌ی حساب فاکتورهای برگشتی» را تغییر دهید.
+        </div>
+      )}
+
       <div className="signs">
         <div className="sign sign--green"><div className="sign__in">
-          <span className="sign__label"><Icon name="receipt" size={16} />فروش امروز</span>
+          <span className="sign__label"><Icon name="receipt" size={16} />فروش امروز (خالص)</span>
           <span className="sign__value num">{fmtNum(data.today.total)}<small>ریال</small></span>
-          <span className="sign__sub">{toFa(data.today.count)} فاکتور</span>
+          <span className="sign__sub">{toFa(data.today.count)} فاکتور · پس از کسر برگشتی‌های امروز</span>
         </div></div>
         <div className="sign sign--blue"><div className="sign__in">
-          <span className="sign__label"><Icon name="chart" size={16} />فروش این ماه</span>
+          <span className="sign__label"><Icon name="chart" size={16} />فروش این ماه (خالص)</span>
           <span className="sign__value num">{fmtCompact(data.month.total)}<small>ریال</small></span>
           <span className="sign__sub">{toFa(data.month.count)} فاکتور از اول ماه شمسی</span>
         </div></div>
@@ -63,7 +73,7 @@ export default function Dashboard() {
 
       <div className="grid split split--16" style={{ alignItems: 'start' }}>
         <section className="sheet">
-          <div className="sheet__head"><h2>فروش ۳۰ روز اخیر</h2><span className="muted grow">جمع: {fmtMoney(total30)} ریال</span></div>
+          <div className="sheet__head"><h2>فروش ۳۰ روز اخیر</h2><span className="muted grow">جمع: {fmtMoney(total30)}</span></div>
           <div className="sheet__body">
             <div className="bars" dir="rtl">
               {data.salesLast30Days.map((d) => {

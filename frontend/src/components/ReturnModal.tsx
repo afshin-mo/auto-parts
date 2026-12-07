@@ -35,6 +35,7 @@ export function ReturnModal({ kind, invoiceId, hasParty, onClose }: { kind: 'sal
       {!data ? <Loading /> : (
         <div className="stack">
           <div className="callout blue sm">{sale ? 'کالای برگشتی به انبار برمی‌گردد و از بدهی مشتری کم می‌شود.' : 'کالای برگشتی از انبار کم می‌شود و از بدهی ما به تأمین‌کننده کم می‌شود.'} مبلغ هر ردیف با همان تخفیف و مالیات فاکتور اصلی محاسبه می‌شود.</div>
+          {sale && <div className="callout sm"><b>اثر در گزارش‌ها:</b> این برگشتی در «روزِ ثبت امروز» از فروش و سود کم می‌شود، نه در تاریخ فاکتور فروش اصلی. اگر فاکتور اصلی مربوط به روزهای قبل باشد، سود امروز کم یا منفی دیده می‌شود و سود آن روزها تغییر نمی‌کند. در «گزارش‌ها» می‌توانید نحوه‌ی حساب را تغییر دهید.</div>}
           <div className="tbl-wrap"><table className="tbl">
             <thead><tr><th>کالا</th><th className="n">خریداری‌شده</th><th className="n">قبلاً برگشته</th><th style={{ width: 120 }}>تعداد برگشتی</th><th className="n">مبلغ</th></tr></thead>
             <tbody>{data.items.map((i) => (
@@ -54,7 +55,7 @@ export function ReturnModal({ kind, invoiceId, hasParty, onClose }: { kind: 'sal
             <Field label="روش"><select className="select" value={method} onChange={(e) => setMethod(e.target.value)}>{Object.entries(PAY_METHOD).filter(([k]) => k !== 'CHECK').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
             <div className="chips" style={{ alignSelf: 'end', paddingBottom: 6 }}><button className="chip" onClick={() => setRefund(total)}>کل مبلغ</button><button className="chip" onClick={() => setRefund('')}>بدون بازپرداخت</button></div>
           </div>
-          {hasParty && total > 0 && <div className="callout sm">پس از ثبت: <b>{fmtMoney(total - refundNow)}</b> ریال از مانده حساب طرف‌حساب کم می‌شود{refundNow > 0 && <> و <b>{fmtMoney(refundNow)}</b> ریال نقد بازپرداخت می‌شود</>}.</div>}
+          {hasParty && total > 0 && <div className="callout sm">پس از ثبت: <b>{fmtMoney(total - refundNow)}</b> از مانده حساب طرف‌حساب کم می‌شود{refundNow > 0 && <> و <b>{fmtMoney(refundNow)}</b> نقد بازپرداخت می‌شود</>}.</div>}
           {err && <div className="callout red">{err}</div>}
         </div>)}
     </Modal>
