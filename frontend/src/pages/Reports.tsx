@@ -4,6 +4,7 @@ import { api, ApiError } from '../lib/api';
 import { PageHead, Field, Loading, Empty, DataTable, useUi } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { JalaliDate } from '../components/JalaliDate';
+import { saveXlsx } from '../lib/xlsx';
 import { currentMonthStartISO, currentYearStartISO, todayISO, addDaysISO } from '../lib/jalali';
 import { fmtCompact, fmtDate, fmtMoney, fmtNum, toFa } from '../lib/format';
 
@@ -35,14 +36,17 @@ function prevNote(mode: RetMode, prev: { count: number; revenue: number; profit:
   return `برگشتی‌ها در تاریخ فاکتور فروش اصلی حساب شده‌اند (${n} فاکتور برگشتی از روزهای قبل). با ثبت برگشتی جدید، سود روزها یا ماه‌های گذشته هم ممکن است تغییر کند.`;
 }
 
-/** جدول HTML جزئیات سود و زیان؛ برای چاپ (مبلغ با واحد) و اکسل (عدد خام برای جمعزدن) */
+/** توضیح هر ردیف برگشتی در جدول جزئیات، چاپ و اکسل */
+function retNote(r: PRow): string {
+  if (r.type !== 'SALE_RETURN') return '';
+  return `${r.originalNumber ? `برگشت از فاکتور ${r.originalNumber}` : 'برگشتی مستقل'}${r.originalDate ? ` مورخ ${fmtDate(r.originalDate)}` : ''} — ثبت در ${fmtDate(r.actualDate)}${r.prevDay ? ' (فاکتور روزهای قبل)' : ''}${r.excluded ? ' — در جمع نیامده' : ''}`;
+}
+
+/** جدول HTML جزئیات سود و زیان برای چاپ */
 function detailsHtml(d: PDetails, from: string, to: string, fmt: (n: number) => string) {
   const th = (t: string) => `<th style="border:1px solid #888;padding:4px 8px;background:#eee">${t}</th>`;
   const td = (t: unknown, num = false, color = '') => `<td style="border:1px solid #bbb;padding:4px 8px;${num ? 'text-align:left;' : ''}${color ? `color:${color};` : ''}">${esc(t)}</td>`;
-  const note = (r: PRow) => (r.type === 'SALE_RETURN'
-    ? `${r.originalNumber ? `برگشت از فاکتور ${r.originalNumber}` : 'برگشتی مستقل'}${r.originalDate ? ` مورخ ${fmtDate(r.originalDate)}` : ''} — ثبت در ${fmtDate(r.actualDate)}${r.prevDay ? ' (فاکتور روزهای قبل)' : ''}${r.excluded ? ' — در جمع نیامده' : ''}`
-    : '');
-  const rows = d.rows.map((r) => { const red = r.type === 'SALE_RETURN' ? '#b00' : ''; return `<tr>${td(r.invoiceNumber)}${td(fmtDate(r.date))}${td(TYPE_LABEL[r.type])}${td(r.party)}${td(note(r))}${td(fmt(r.revenue), true, red)}${td(fmt(r.cogs), true, red)}${td(fmt(r.profit), true, r.profit < 0 ? '#b00' : '')}</tr>`; }).join('');
+  const rows = d.rows.map((r) => { const red = r.type === 'SALE_RETURN' ? '#b00' : ''; return `<tr>${td(r.invoiceNumber)}${td(fmtDate(r.date))}${td(TYPE_LABEL[r.type])}${td(r.party)}${td(retNote(r))}${td(fmt(r.revenue), true, red)}${td(fmt(r.cogs), true, red)}${td(fmt(r.profit), true, r.profit < 0 ? '#b00' : '')}</tr>`; }).join('');
   const exp = d.expenses.map((e) => `<tr>${td('هزینه')}${td(fmtDate(e.date))}${td(e.label)}${td('')}${td('')}${td('')}${td('')}${td(fmt(-e.amount), true, '#b00')}</tr>`).join('');
   const t = d.totals;
   const sum = (label: string, v: number) => `<tr><td colspan="7" style="border:1px solid #888;padding:4px 8px;font-weight:bold">${label}</td>${td(fmt(v), true, v < 0 ? '#b00' : '')}</tr>`;
@@ -66,21 +70,26 @@ function ProfitDetails({ from, to, mode, summary }: { from: string; to: string; 
     w.document.write(`<html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>جزئیات سود و زیان</title></head><body style="font-family:Tahoma,sans-serif">${detailsHtml(data, from, to, (n) => fmtMoney(n))}</body></html>`);
     w.document.close(); w.focus(); w.print();
   };
-  const excel = () => {
+  // اکسل واقعی (.xlsx) با همان ماژولی که صفحه‌ی بدهکاران هم استفاده می‌کند؛ مبالغ عدد خام هستند تا قابل جمعزدن باشند
+  const excel = async () => {
     if (!data) return;
-    // فایل قابل‌بازکردن در Excel (جدول HTML با پسوند xls)؛ مبالغ عدد خام هستند تا قابل جمعزدن باشند
-    const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body dir="rtl">${detailsHtml(data, from, to, (n) => String(Math.round(n)))}</body></html>`;
-    const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `profit-details-${from}_${to}.xls`; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const n = (v: number) => Math.round(v);
+    const rows: (string | number)[][] = [['شماره فاکتور', 'تاریخ حساب', 'نوع', 'مشتری / شرح', 'توضیح برگشتی', 'فروش خالص (ریال)', 'بهای تمام‌شده (ریال)', 'سود / هزینه (ریال)']];
+    data.rows.forEach((r) => rows.push([r.invoiceNumber, fmtDate(r.date), TYPE_LABEL[r.type], r.party, retNote(r), n(r.revenue), n(r.cogs), n(r.profit)]));
+    data.expenses.forEach((e) => rows.push(['هزینه', fmtDate(e.date), 'هزینه', e.label, '', 0, 0, -n(e.amount)]));
+    const t = data.totals;
+    rows.push(['جمع فروش خالص / بها / سود ناخالص', '', '', '', '', n(t.revenue), n(t.cogs), n(t.grossProfit)]);
+    rows.push(['جمع هزینه‌ها', '', '', '', '', 0, 0, -n(t.expenses)]);
+    rows.push(['سود خالص', '', '', '', '', 0, 0, n(t.netProfit)]);
+    rows.push([`نحوه‌ی حساب برگشتی: ${MODE_LABEL[data.mode]}${data.prevReturns.count > 0 ? ` — ${prevNote(data.mode, data.prevReturns)}` : ''}`, '', '', '', '', 0, 0, 0]);
+    try { await saveXlsx(`profit-details-${from}_${to}.xlsx`, rows); } catch { toast('ساخت فایل اکسل ناموفق بود', 'error'); }
   };
 
   const diff = data && summary ? Math.round(data.totals.netProfit - summary.netProfit) : null;
   return (
     <section className="sheet" style={{ marginBottom: 16 }}>
       <div className="sheet__head"><h2>جزئیات سود و زیان (مغایرت‌گیری)</h2><span className="grow" />
-        {data && <><button className="btn btn--sm" onClick={print}>چاپ</button><button className="btn btn--sm" onClick={excel}>خروجی اکسل</button></>}
+        {data && <><button className="btn btn--sm" onClick={print}>چاپ</button><button className="btn btn--sm" onClick={() => void excel()}>خروجی اکسل</button></>}
         <button className="btn btn--sm btn--primary" onClick={() => setOpen((o) => !o)}>{open ? 'بستن' : 'نمایش جزئیات'}</button>
       </div>
       {open && (isLoading ? <Loading /> : isError ? <div className="callout red" style={{ margin: 12 }}>دریافت جزئیات ناموفق بود: {(error as ApiError)?.message || 'خطای نامشخص'}</div> : !data ? null : (
@@ -173,6 +182,9 @@ export default function Reports() {
           <div className="chips" style={{ paddingBottom: 6 }}>{presets.map(([l, fn]) => <button key={l} className="chip" onClick={fn}>{l}</button>)}</div>
         </div>
       </section>
+      <div className="callout blue sm" style={{ marginBottom: 16 }}>
+        <b>برگشتی‌ها چطور حساب می‌شوند؟</b> مبالغ فروش و سود اینجا «خالص» هستند (فروش منهای برگشتی). به‌صورت پیش‌فرض هر فاکتور برگشتی در همان روزی که ثبت شده کسر می‌شود، نه در روز فاکتور فروش اصلی؛ پس اگر برگشتِ فروش روزهای قبل ثبت شود، سود روز ثبت کم یا حتی منفی می‌شود و سود آن روزها تغییر نمی‌کند. اگر در بازه‌ی انتخابی چنین برگشتی‌ای باشد، توضیح دقیق و مبلغش بالای کارت‌ها نشان داده می‌شود. با انتخابگر «نحوه‌ی حساب فاکتورهای برگشتی» می‌توانید سود را «بدون برگشتیِ روزهای قبل» یا «در تاریخ فاکتور اصلی» هم ببینید.
+      </div>
       {has('reports.profit') && ret && ret.prev.count > 0 && <div className={`callout ${mode === 'ACTUAL' ? 'red' : ''}`} style={{ marginBottom: 16 }}><b>چرا سود این بازه کم یا منفی شده؟</b><div className="sm">{prevNote(mode, ret.prev)}</div></div>}
       <div className="signs">
         <div className="sign sign--green"><div className="sign__in"><span className="sign__label">جمع فروش خالص (ریال)</span><span className="sign__value num">{fmtCompact(sales.data?.totals.total ?? 0)}</span><span className="sign__sub">{toFa(sales.data?.totals.count ?? 0)} فاکتور</span></div></div>
