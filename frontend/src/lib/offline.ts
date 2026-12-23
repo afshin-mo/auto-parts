@@ -20,7 +20,7 @@ export interface QueuedSale {
   clientRequestId: string; tenantId: string; userId: string; branchId: string; createdAt: string;
   status: 'pending' | 'failed'; error?: string; total: number; partyId?: string; partyName?: string; lines: QueuedLine[]; payload: Record<string, unknown>;
 }
-export interface FlushResult { clientRequestId: string; invoiceNumber?: string; error?: string }
+export interface FlushResult { clientRequestId: string; invoiceId?: string; invoiceNumber?: string; error?: string }
 export interface Scope { tenantId: string; userId: string }
 
 // ───────── IndexedDB ─────────
@@ -146,9 +146,9 @@ export function flushQueue(scope: Scope): Promise<FlushResult[]> {
     const pending = (await listQueue()).filter((s) => s.status === 'pending' && s.tenantId === scope.tenantId);
     for (const s of pending) {
       try {
-        const r = await api.post<{ invoiceNumber: string }>('/sales', s.payload, { 'x-branch-id': s.branchId });
+        const r = await api.post<{ id: string; invoiceNumber: string }>('/sales', s.payload, { 'x-branch-id': s.branchId });
         await delQueue(s.clientRequestId);
-        out.push({ clientRequestId: s.clientRequestId, invoiceNumber: r.data.invoiceNumber });
+        out.push({ clientRequestId: s.clientRequestId, invoiceId: r.data.id, invoiceNumber: r.data.invoiceNumber });
       } catch (e) {
         const rejected = e instanceof ApiError && e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status);
         if (!rejected) break;

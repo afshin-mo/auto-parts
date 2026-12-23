@@ -20,6 +20,10 @@ export class TestSmsDto {
 
 export class InvoiceSmsDto {
     @ApiPropertyOptional({ description: 'لینک پرداخت آنلاین که به پیامک اضافه می‌شود' }) @IsString() @MaxLength(300) @IsOptional() payUrl?: string;
+
+    @ApiPropertyOptional({ description: 'شماره‌ی گیرنده؛ خالی = موبایل ثبت‌شده‌ی مشتری' })
+    @Transform(({ value }) => (value ? normalizePhone(value) : undefined))
+    @Matches(IR_MOBILE_REGEX, { message: 'شماره موبایل معتبر نیست' }) @IsOptional() mobile?: string;
 }
 
 export class RemindDto {

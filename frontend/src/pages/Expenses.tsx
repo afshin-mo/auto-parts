@@ -34,12 +34,12 @@ export default function Expenses() {
       <PageHead title="هزینه‌ها" sub="اجاره، حقوق، قبض‌ها و سایر هزینه‌ها؛ در گزارش سود خالص کسر می‌شوند">
         <button className="btn btn--primary" onClick={() => { setErr(''); setOpen(true); }}><Icon name="plus" size={18} />ثبت هزینه</button>
       </PageHead>
-      <div className="signs" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+      <div className="signs signs--3">
         <div className="sign sign--red"><div className="sign__in"><span className="sign__label">جمع هزینه‌ها در بازه</span><span className="sign__value num">{fmtCompact(sum.data?.total ?? 0)}<small>ریال</small></span></div></div>
         <div className="sign sign--dark"><div className="sign__in"><span className="sign__label">بیشترین هزینه</span><span className="sign__value" style={{ fontSize: 26 }}>{top?.category ?? '—'}</span><span className="sign__sub">{top ? `${fmtMoney(top.total)} ریال` : ''}</span></div></div>
         <div className="sign sign--blue"><div className="sign__in"><span className="sign__label">تعداد اقلام</span><span className="sign__value num">{toFa(sum.data?.categories.reduce((s, c) => s + c.count, 0) ?? 0)}</span></div></div>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="grid split split--16" style={{ alignItems: 'start' }}>
         <section className="sheet">
           <div className="filters">
             <Field label="از تاریخ"><JalaliDate value={from} onChange={(v) => { v && setFrom(v); setPage(1); }} /></Field>

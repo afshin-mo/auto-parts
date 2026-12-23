@@ -7,7 +7,7 @@ import { CreateUserDto, UpdateUserDto } from '../users/dto/user.dto';
 import { authUserCache } from '../../common/auth-user-cache';
 import { FEATURES, enabledFeatures, storeFeatures } from '../../common/features';
 import { CreatePaymentDto, CreatePlatformTenantDto, UpdateLicenseDto } from './dto/platform.dto';
-import { PLAN_PRESETS } from './plan-presets';
+import { PLAN_PRESETS, testerLicense } from './plan-presets';
 import { extendSubscription, labelAction } from './license.util';
 import { PlanType } from '@prisma/client';
 
@@ -65,6 +65,10 @@ export class PlatformService {
 
     async updateLicense(id: string, dto: UpdateLicenseDto) {
         await this.assertNotSystemTenant(id);
+        if (dto.planType === 'TESTER') {
+            const current = await this.prisma.tenant.findUniqueOrThrow({ where: { id }, select: { planType: true, trialEndDate: true } });
+            dto = testerLicense(dto, current) as UpdateLicenseDto;
+        }
         const { trialEndDate, subscriptionStart, subscriptionEnd, features, ...rest } = dto;
         await this.prisma.tenant.update({
             where: { id },

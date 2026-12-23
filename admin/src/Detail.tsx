@@ -40,7 +40,7 @@ export default function Detail({ id, meta, back }: { id: string; meta: Meta; bac
   };
   const applyPlan = (p: Plan) => {
     const pr = meta.plans[p];
-    if (!confirm(`پلن «${pr.label}» اعمال شود؟\nسقف‌ها: ${pr.maxProducts.toLocaleString('fa-IR')} کالا، ${pr.maxUsers} کاربر، ${pr.maxBranches} شعبه، و ${pr.features.length} امکان اختیاری.\nبازه‌ی زمانی و وضعیت لایسنس دست‌نخورده می‌ماند.`)) return;
+    if (!confirm(`پلن «${pr.label}» اعمال شود؟\nسقف‌ها: ${pr.maxProducts.toLocaleString('fa-IR')} کالا، ${pr.maxUsers} کاربر، ${pr.maxBranches} شعبه، و ${pr.features.length} امکان اختیاری.\n${p === 'TESTER' ? 'وضعیت «آزمایشی» می‌شود، ۳۰ روز اعتبار دارد (اشتراک فعلی پاک می‌شود) و ورود از فایل، مودیان و پیامک بسته است.' : 'بازه‌ی زمانی و وضعیت لایسنس دست‌نخورده می‌ماند.'}`)) return;
     run(async () => { apply((await api<Tenant>('POST', `${base}/apply-plan`, { planType: p })).data); }, `پلن ${pr.label} اعمال شد`);
   };
   const toggleUser = (u: TUser) => run(async () => { await api('PATCH', `${base}/users/${u.id}`, { isActive: !u.isActive }); await loadUsers(); await reloadTenant(); }, u.isActive ? 'کاربر غیرفعال شد' : 'کاربر فعال شد');

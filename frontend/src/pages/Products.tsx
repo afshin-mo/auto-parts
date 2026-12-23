@@ -195,7 +195,7 @@ function ProductDrawer({ id, onClose, onEdit }: { id: string; onClose: () => voi
 }
 
 export default function Products() {
-  const { has } = useAuth();
+  const { has, user } = useAuth();
   const { confirm, toast } = useUi();
   const qc = useQueryClient();
   const [sp, setSp] = useSearchParams();
@@ -236,7 +236,7 @@ export default function Products() {
             if (fmt === 'xlsx') await saveXlsx('کالاها.xlsx', table); else downloadFile('کالاها.csv', toCSV(table));
           }}><Icon name="receipt" size={17} />{fmt === 'xlsx' ? 'خروجی اکسل' : 'CSV'}</button>
         ))}
-        {has('products.import') && <button className="btn" onClick={() => setImporting(true)}><Icon name="plus" size={17} />ورود از فایل</button>}
+        {has('products.import') && user?.planType !== 'TESTER' && <button className="btn" onClick={() => setImporting(true)}><Icon name="plus" size={17} />ورود از فایل</button>}
         {canCreate && <button className="btn btn--yellow" onClick={() => setQuick(true)}><Icon name="plus" size={18} />ثبت سریع</button>}
         {canCreate && <button className="btn btn--primary" onClick={() => setForm({})}><Icon name="plus" size={18} />کالای جدید</button>}
       </PageHead>

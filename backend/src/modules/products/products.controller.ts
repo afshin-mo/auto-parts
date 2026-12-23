@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, ForbiddenException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { ProductsImportService } from './products-import.service';
@@ -14,7 +14,7 @@ import { BranchCtx } from '../../common/decorators/branch.decorator';
 import { BranchContext } from '../../common/branch.context';
 import { Perm } from '../../common/decorators/permissions.decorator';
 
-type U = { id: string; permissions?: string[] };
+type U = { id: string; permissions?: string[]; planType?: string };
 const cost = (u: U) => !!u.permissions?.includes('products.viewCost');
 
 @ApiTags('Products')
@@ -62,6 +62,7 @@ export class ProductsController {
     @Perm('products.import')
     @ApiOperation({ summary: 'ورود گروهی کالا (dryRun برای پیش‌نمایش)' })
     importRows(@TenantId() tenantId: string, @CurrentUser() user: U, @BranchCtx() ctx: BranchContext, @Body() dto: ImportProductsDto) {
+        if (user.planType === 'TESTER') throw new ForbiddenException('ورود کالا از فایل در اشتراک تستر فعال نیست');
         return this.importer.importRows(tenantId, user.id, dto, ctx);
     }
 

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { ApiError } from './api';
 
-export type Plan = 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE';
+export type Plan = 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE' | 'TESTER';
 export type Status = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'CANCELLED';
-export const PLAN_FA: Record<Plan, string> = { FREE: 'رایگان', BASIC: 'پایه', PRO: 'حرفه‌ای', ENTERPRISE: 'سازمانی' };
+export const PLAN_FA: Record<Plan, string> = { FREE: 'رایگان', BASIC: 'پایه', PRO: 'حرفه‌ای', ENTERPRISE: 'سازمانی', TESTER: 'تستر' };
 export const STATUS_FA: Record<Status, string> = { TRIAL: 'آزمایشی', ACTIVE: 'فعال', SUSPENDED: 'تعلیق', EXPIRED: 'منقضی', CANCELLED: 'لغو' };
 
 export interface Meta {
