@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>یدکی‌یار | نرم‌افزار فروشگاه لوازم یدکی خودرو</title>
+<meta name="description" content="فروش، انبار، جستجوی شماره فنی و حساب مشتریان برای فروشگاه لوازم یدکی.">
+<link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--road:#1c2023;--green:#0f6b4f;--yellow:#f2c417;--paper:#f3f3ee}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.9 Vazirmatn,Tahoma,sans-serif;background:var(--paper);color:var(--road)}
+h1,h2,.logo{font-family:Lalezar,Tahoma,sans-serif;font-weight:400;line-height:1.35;margin:0}
+.wrap{max-width:1040px;margin:auto;padding:0 18px}
+a.btn{display:inline-block;padding:11px 24px;border-radius:8px;background:var(--yellow);color:var(--road);font-weight:700;text-decoration:none;border:2px solid var(--yellow)}
+a.btn.line{background:transparent;color:#fff;border-color:#fff}
+header{background:var(--green);color:#fff;padding:14px 0 0}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:30px}
+.sign{border:3px solid #fff;border-radius:14px;padding:44px 22px;margin:22px 0 0;text-align:center}
+h1{font-size:clamp(32px,7vw,58px)}
+.sign p{max-width:640px;margin:14px auto 24px}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.road{height:44px;margin-top:28px;background:var(--road) repeating-linear-gradient(90deg,var(--yellow) 0 36px,transparent 36px 66px) center/100% 5px no-repeat}
+section{padding:48px 0}
+h2{font-size:34px;text-align:center;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:#fff;border:2px solid var(--road);border-radius:10px;padding:18px}
+.card b{display:block;font-size:18px;border-inline-start:6px solid var(--yellow);padding-inline-start:10px;margin-bottom:6px}
+.trial{background:var(--road);color:#fff;text-align:center}
+.trial h2{color:var(--yellow)}
+footer{text-align:center;padding:20px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav><span class="logo">⚙️ یدکی‌یار</span><a class="btn" href="/login">ورود</a></nav>
+    <div class="sign">
+      <h1>قطعه را سریع پیدا کن،<br>مشتری را معطل نکن</h1>
+      <p>نرم‌افزار فروشگاه لوازم یدکی خودرو: جستجو با شماره فنی، کد OEM، بارکد یا نام خودرو، همراه با موجودی و قیمت.</p>
+      <div class="actions"><a class="btn" href="#trial">تستر یک‌ماهه</a><a class="btn line" href="#features">امکانات</a></div>
+    </div>
+  </div>
+  <div class="road" aria-hidden="true"></div>
+</header>
+<main>
+  <section id="features" class="wrap">
+    <h2>هر چه پیشخوان یدکی لازم دارد</h2>
+    <div class="grid">
+      <div class="card"><b>🔎 جستجوی فنی</b>شماره فنی و معادل‌ها، خودروهای سازگار و کالای جایگزین وقتی قطعه تمام شده.</div>
+      <div class="card"><b>🧾 فروش سریع</b>فاکتور در چند ثانیه؛ فروش سریع هنگام قطعی اینترنت هم ثبت و بعداً ارسال می‌شود.</div>
+      <div class="card"><b>📦 انبار و سود</b>موجودی هر شعبه، قیمت خریدهای مختلف و گزارش سود.</div>
+      <div class="card"><b>💳 حساب و چک</b>بدهکاران، بستانکاران، صورت‌حساب و سررسید چک‌ها.</div>
+      <div class="card"><b>🏬 چند شعبه و دسترسی</b>برای هر کاربر نقش و شعبه‌ی مشخص تعیین کنید.</div>
+      <div class="card"><b>📨 پیامک و مودیان</b>پیامک فاکتور و اتصال به سامانه مودیان، پس از تنظیم حساب شما (در پلن‌های دارای این امکان).</div>
+    </div>
+  </section>
+  <section id="trial" class="trial">
+    <div class="wrap">
+      <h2>یک ماه امتحان کنید</h2>
+      <p>حساب تستر: ۳۰ روز، تا ۱۰۰ کالا. ورود کالا از فایل، سامانه مودیان و پیامک در تستر فعال نیست.</p>
+      <p>برای دریافت حساب تستر با فروشنده‌ی نرم‌افزار تماس بگیرید.</p>
+      <div class="actions"><a class="btn" id="call" hidden>تماس برای دریافت تستر</a><a class="btn line" href="/login">حساب دارم، ورود</a></div>
+    </div>
+  </section>
+</main>
+<footer>یدکی‌یار — مدیریت فروشگاه قطعات یدکی</footer>
+<script>
+// شماره تماس فروش را اینجا بنویسید تا دکمه‌ی تماس نمایش داده شود
+const PHONE = '';
+if (PHONE) { const a = document.getElementById('call'); a.href = 'tel:' + PHONE; a.hidden = false; }
+</script>
+</body>
+</html>
