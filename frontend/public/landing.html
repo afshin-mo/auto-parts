@@ -8,69 +8,125 @@
 <link rel="icon" href="/favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--road:#1c2023;--green:#0f6b4f;--yellow:#f2c417;--paper:#f3f3ee}
+:root{--bg:#0d1214;--y:#f2c417;--g:#19a77a;--t:#eef2ee}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.9 Vazirmatn,Tahoma,sans-serif;background:var(--paper);color:var(--road)}
-h1,h2,.logo{font-family:Lalezar,Tahoma,sans-serif;font-weight:400;line-height:1.35;margin:0}
-.wrap{max-width:1040px;margin:auto;padding:0 18px}
-a.btn{display:inline-block;padding:11px 24px;border-radius:8px;background:var(--yellow);color:var(--road);font-weight:700;text-decoration:none;border:2px solid var(--yellow)}
-a.btn.line{background:transparent;color:#fff;border-color:#fff}
-header{background:var(--green);color:#fff;padding:14px 0 0}
-nav{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.logo{font-size:30px}
-.sign{border:3px solid #fff;border-radius:14px;padding:44px 22px;margin:22px 0 0;text-align:center}
-h1{font-size:clamp(32px,7vw,58px)}
-.sign p{max-width:640px;margin:14px auto 24px}
-.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.road{height:44px;margin-top:28px;background:var(--road) repeating-linear-gradient(90deg,var(--yellow) 0 36px,transparent 36px 66px) center/100% 5px no-repeat}
-section{padding:48px 0}
-h2{font-size:34px;text-align:center;margin-bottom:22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-.card{background:#fff;border:2px solid var(--road);border-radius:10px;padding:18px}
-.card b{display:block;font-size:18px;border-inline-start:6px solid var(--yellow);padding-inline-start:10px;margin-bottom:6px}
-.trial{background:var(--road);color:#fff;text-align:center}
-.trial h2{color:var(--yellow)}
-footer{text-align:center;padding:20px;font-size:14px}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.9 Vazirmatn,Tahoma,sans-serif;color:var(--t);background:var(--bg) linear-gradient(#ffffff08 1px,transparent 1px) 0 0/100% 32px;overflow-x:hidden}
+h1,h2,.logo{font-family:Lalezar,Tahoma,sans-serif;font-weight:400;line-height:1.3;margin:0}
+canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+nav{position:fixed;top:0;inset-inline:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 18px;background:#0d1214cc;backdrop-filter:blur(8px)}
+.logo{font-size:28px;color:var(--y)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-block;padding:8px 18px;border-radius:6px;border:2px solid var(--y);background:var(--y);color:#111;font-weight:700;text-decoration:none}
+.btn.line{background:transparent;color:var(--t)}
+main{position:relative;z-index:1}
+section{min-height:100vh;display:flex;align-items:center;padding:90px 6vw 40px}
+.box{max-width:440px;background:#0d1214d9;border-inline-start:6px solid var(--y);padding:20px 22px}
+h1{font-size:clamp(36px,6vw,68px)}
+h2{font-size:clamp(30px,4vw,44px)}
+h1 em{font-style:normal;color:var(--y)}
+.code{font:700 13px monospace;color:var(--g);direction:ltr;text-align:right}
+.hint{color:#9aa7a3;font-size:14px}
+footer{position:relative;z-index:1;text-align:center;padding:18px;background:var(--bg);font-size:14px}
+@media(max-width:760px){section{align-items:flex-end;padding:80px 14px 24px}.logo{font-size:22px}.btn{padding:6px 12px;font-size:14px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <nav><span class="logo">⚙️ یدکی‌یار</span><a class="btn" href="/login">ورود</a></nav>
-    <div class="sign">
-      <h1>قطعه را سریع پیدا کن،<br>مشتری را معطل نکن</h1>
-      <p>نرم‌افزار فروشگاه لوازم یدکی خودرو: جستجو با شماره فنی، کد OEM، بارکد یا نام خودرو، همراه با موجودی و قیمت.</p>
-      <div class="actions"><a class="btn" href="#trial">تستر یک‌ماهه</a><a class="btn line" href="#features">امکانات</a></div>
-    </div>
-  </div>
-  <div class="road" aria-hidden="true"></div>
-</header>
+<nav>
+  <span class="logo">⚙ یدکی‌یار</span>
+  <div class="btns"><a class="btn line" href="/login">ورود</a><a class="btn" href="#signup">ثبت‌نام</a></div>
+</nav>
+<canvas id="c" aria-hidden="true"></canvas>
 <main>
-  <section id="features" class="wrap">
-    <h2>هر چه پیشخوان یدکی لازم دارد</h2>
-    <div class="grid">
-      <div class="card"><b>🔎 جستجوی فنی</b>شماره فنی و معادل‌ها، خودروهای سازگار و کالای جایگزین وقتی قطعه تمام شده.</div>
-      <div class="card"><b>🧾 فروش سریع</b>فاکتور در چند ثانیه؛ فروش سریع هنگام قطعی اینترنت هم ثبت و بعداً ارسال می‌شود.</div>
-      <div class="card"><b>📦 انبار و سود</b>موجودی هر شعبه، قیمت خریدهای مختلف و گزارش سود.</div>
-      <div class="card"><b>💳 حساب و چک</b>بدهکاران، بستانکاران، صورت‌حساب و سررسید چک‌ها.</div>
-      <div class="card"><b>🏬 چند شعبه و دسترسی</b>برای هر کاربر نقش و شعبه‌ی مشخص تعیین کنید.</div>
-      <div class="card"><b>📨 پیامک و مودیان</b>پیامک فاکتور و اتصال به سامانه مودیان، پس از تنظیم حساب شما (در پلن‌های دارای این امکان).</div>
-    </div>
-  </section>
-  <section id="trial" class="trial">
-    <div class="wrap">
-      <h2>یک ماه امتحان کنید</h2>
-      <p>حساب تستر: ۳۰ روز، تا ۱۰۰ کالا. ورود کالا از فایل، سامانه مودیان و پیامک در تستر فعال نیست.</p>
-      <p>برای دریافت حساب تستر با فروشنده‌ی نرم‌افزار تماس بگیرید.</p>
-      <div class="actions"><a class="btn" id="call" hidden>تماس برای دریافت تستر</a><a class="btn line" href="/login">حساب دارم، ورود</a></div>
-    </div>
-  </section>
+  <section><div class="box">
+    <h1>مغازه‌ات را <em>قطعه‌به‌قطعه</em> بشناس</h1>
+    <p>نرم‌افزار فروشگاه لوازم یدکی خودرو. صفحه را پایین بکش تا مجموعه‌ی ترمز باز شود؛ هر قطعه یک بخش از کار مغازه است.</p>
+    <div class="btns"><a class="btn" href="#signup">ثبت‌نام و تستر رایگان</a><a class="btn line" href="/login">ورود</a></div>
+  </div></section>
+  <section><div class="box"><div class="code">PART 01 · ROTOR</div>
+    <h2>جستجو با شماره فنی</h2><p>شماره فنی، کد OEM، بارکد یا نام خودرو را بزن؛ موجودی، قیمت و کالای جایگزین را ببین.</p></div></section>
+  <section><div class="box"><div class="code">PART 02 · CALIPER</div>
+    <h2>فروش سریع پیشخوان</h2><p>فاکتور در چند ثانیه. فروش سریع هنگام قطعی اینترنت هم ثبت و بعداً ارسال می‌شود.</p></div></section>
+  <section><div class="box"><div class="code">PART 03 · HUB</div>
+    <h2>انبار، چک و بدهی</h2><p>موجودی هر شعبه، سررسید چک‌ها، حساب مشتریان و گزارش سود در یک جا.</p></div></section>
+  <section id="signup"><div class="box">
+    <h2>ثبت‌نام</h2>
+    <p>برای ساخت حساب فروشگاه پیام بدهید یا تماس بگیرید. تستر ۳۰ روزه تا ۱۰۰ کالا است و ورود از فایل، مودیان و پیامک ندارد.</p>
+    <div class="btns"><a class="btn" id="wa">ثبت‌نام در واتساپ</a><a class="btn line" id="call">تماس تلفنی</a></div>
+    <p class="hint">حساب دارید؟ <a class="btn line" href="/login">ورود</a></p>
+  </div></section>
 </main>
 <footer>یدکی‌یار — مدیریت فروشگاه قطعات یدکی</footer>
 <script>
-// شماره تماس فروش را اینجا بنویسید تا دکمه‌ی تماس نمایش داده شود
 const PHONE = '09188774305';
-if (PHONE) { const a = document.getElementById('call'); a.href = 'tel:' + PHONE; a.hidden = false; }
+document.getElementById('call').href = 'tel:' + PHONE;
+document.getElementById('wa').href = 'https://wa.me/98' + PHONE.slice(1) + '?text=' + encodeURIComponent('سلام، برای ثبت‌نام در یدکی‌یار پیام می‌دهم.');
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+// اگر کتابخانه‌ها یا WebGL در دسترس نباشند، متن و دکمه‌ها بدون تغییر کار می‌کنند
+(() => {
+  if (!window.THREE) return;
+  let r;
+  try { r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true }); } catch { return; }
+  r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .1, 100);
+  cam.position.z = 13;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x223030, .9));
+  const sun = new THREE.DirectionalLight(0xffffff, 1); sun.position.set(4, 6, 8); scene.add(sun);
+  const mat = (color, metalness = .7, roughness = .35) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
+  const steel = mat(0xaab4b8), dark = mat(0x343c40), red = mat(0xd8432f, .3), yellow = mat(0xf2c417, .4);
+  const rig = new THREE.Group(); scene.add(rig);
+  const parts = [];
+  const part = (z) => { const g = new THREE.Group(); g.userData.z = z; rig.add(g); parts.push(g); return g; };
+  const add = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+  const disc = (rad, h, seg = 48) => new THREE.CylinderGeometry(rad, rad, h, seg).rotateX(Math.PI / 2);
+  const around = (n, rad, fn) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; fn(Math.cos(a) * rad, Math.sin(a) * rad, a); } };
+
+  const rotor = part(0);
+  add(rotor, disc(2.6, .3), steel);
+  add(rotor, disc(1.15, .5), dark);
+  around(24, 2, (x, y) => add(rotor, disc(.13, .34, 12), dark, x, y));
+  const hub = part(-1);
+  add(hub, disc(1, .8), dark, 0, 0, -.6);
+  around(5, .7, (x, y) => add(hub, disc(.12, 1.6, 12), steel, x, y, .2));
+  const nuts = part(2);
+  around(5, .7, (x, y) => add(nuts, disc(.22, .3, 6), yellow, x, y, .8));
+  const caliper = part(1);
+  const arc = new THREE.Shape();
+  arc.absarc(0, 0, 3, -.55, .55, false); arc.absarc(0, 0, 1.8, .55, -.55, true);
+  add(caliper, new THREE.ExtrudeGeometry(arc, { depth: .9, bevelSize: .08, bevelThickness: .08, curveSegments: 24 }), red, 0, 0, -.45);
+  const gear = part(-2);
+  add(gear, new THREE.TorusGeometry(1.7, .22, 12, 48), yellow);
+  around(18, 1.98, (x, y, a) => { add(gear, new THREE.BoxGeometry(.4, .24, .3), yellow, x, y).rotation.z = a; });
+
+  const state = { p: 0 };
+  let drag = 0, lastX = null;
+  addEventListener('pointerdown', (e) => { lastX = e.clientX; });
+  addEventListener('pointerup', () => { lastX = null; });
+  addEventListener('pointercancel', () => { lastX = null; });
+  addEventListener('pointermove', (e) => { if (lastX !== null) { drag += (e.clientX - lastX) * .01; lastX = e.clientX; } });
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (window.gsap && window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to(state, { p: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: .6 } });
+    if (!still) gsap.from(rig.scale, { x: .01, y: .01, z: .01, duration: 1.4, ease: 'back.out(1.4)' });
+  } else {
+    addEventListener('scroll', () => { state.p = scrollY / (document.documentElement.scrollHeight - innerHeight); });
+  }
+  const resize = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+  addEventListener('resize', resize); resize();
+  r.setAnimationLoop((ms) => {
+    const open = Math.sin(Math.min(state.p, 1) * Math.PI), wide = innerWidth > 760;
+    parts.forEach((g) => { g.position.z = g.userData.z * open * 1.9; });
+    rig.position.set(wide ? -2.8 : 0, wide ? 0 : 1.6, wide ? 0 : -7);
+    rig.rotation.set(-.15, .35 + open * .8 + drag + (still ? 0 : Math.sin(ms / 2500) * .12), 0);
+    rotor.rotation.z = gear.rotation.z = still ? 0 : ms / 4000 + state.p * 6;
+    r.render(scene, cam);
+  });
+})();
 </script>
 </body>
 </html>
