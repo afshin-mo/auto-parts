@@ -1,14 +1,11 @@
 {
   "ExpandedNodes": [
     "",
-    "\\backend",
-    "\\backend\\src",
-    "\\backend\\src\\modules",
     "\\backend\\src\\modules\\parties",
     "\\frontend",
     "\\frontend\\src",
     "\\frontend\\src\\styles"
   ],
-  "SelectedNode": "\\backend\\src\\modules\\parties\\parties.service.ts",
+  "SelectedNode": "\\frontend\\src\\styles\\global.css",
   "PreviewInSolutionExplorer": false
 }
