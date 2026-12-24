@@ -1,6 +1,6 @@
 import { ALL_FEATURES } from '../../common/features';
 import { extendSubscription, labelAction } from './license.util';
-import { PLAN_PRESETS, testerLicense } from './plan-presets';
+import { PLAN_PRESETS, testerLicense, upgradeFromTester } from './plan-presets';
 
 describe('extendSubscription', () => {
     const now = new Date('2026-06-01T00:00:00Z');
@@ -39,6 +39,13 @@ describe('testerLicense', () => {
         const end = new Date('2026-06-05T00:00:00Z');
         const r = testerLicense({ planStatus: 'SUSPENDED' }, { planType: 'TESTER', trialEndDate: end }, now);
         expect(r).toMatchObject({ planStatus: 'SUSPENDED', trialEndDate: end.toISOString() });
+    });
+});
+
+describe('upgradeFromTester', () => {
+    it('تستر منقضی باز و فعال می‌شود؛ تعلیق می‌ماند', () => {
+        expect(upgradeFromTester({ planStatus: 'TRIAL', trialEndDate: '2026-01-01' })).toEqual({ planStatus: 'ACTIVE', trialEndDate: null });
+        expect(upgradeFromTester({ planStatus: 'SUSPENDED' }).planStatus).toBe('SUSPENDED');
     });
 });
 

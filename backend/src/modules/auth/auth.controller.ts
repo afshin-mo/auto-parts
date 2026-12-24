@@ -2,6 +2,8 @@ import { Controller, Post, Get, Body, HttpCode, HttpStatus } from '@nestjs/commo
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
+import { SignupDto } from './dto/signup.dto';
+import { AllowExpired } from '../../common/decorators/allow-expired.decorator';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { Public } from '../../common/decorators/public.decorator';
@@ -23,6 +25,14 @@ export class AuthController {
     }
 
     @Public()
+    @Throttle({ default: { limit: 5, ttl: 3_600_000 } })
+    @Post('signup')
+    @ApiOperation({ summary: 'ثبت‌نام رایگان با پلن تستر' })
+    signup(@Body() dto: SignupDto) {
+        return tenantContext.asSystem(() => this.authService.signup(dto));
+    }
+
+    @Public()
     @Post('refresh')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'دریافت توکن جدید' })
@@ -31,6 +41,7 @@ export class AuthController {
     }
 
     @ApiBearerAuth()
+    @AllowExpired() // تا برنامه بتواند صفحه‌ی «خرید اشتراک» را نشان دهد
     @Get('me')
     @ApiOperation({ summary: 'اطلاعات کاربر جاری' })
     me(@CurrentUser() user: { id: string }) {

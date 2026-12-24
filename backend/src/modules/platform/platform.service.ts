@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { AuthService } from '../auth/auth.service';
@@ -7,7 +7,7 @@ import { CreateUserDto, UpdateUserDto } from '../users/dto/user.dto';
 import { authUserCache } from '../../common/auth-user-cache';
 import { FEATURES, enabledFeatures, storeFeatures } from '../../common/features';
 import { CreatePaymentDto, CreatePlatformTenantDto, UpdateLicenseDto } from './dto/platform.dto';
-import { PLAN_PRESETS, testerLicense } from './plan-presets';
+import { PLAN_PRESETS, testerLicense, upgradeFromTester } from './plan-presets';
 import { extendSubscription, labelAction } from './license.util';
 import { PlanType } from '@prisma/client';
 
@@ -65,9 +65,10 @@ export class PlatformService {
 
     async updateLicense(id: string, dto: UpdateLicenseDto) {
         await this.assertNotSystemTenant(id);
-        if (dto.planType === 'TESTER') {
+        if (dto.planType) {
             const current = await this.prisma.tenant.findUniqueOrThrow({ where: { id }, select: { planType: true, trialEndDate: true } });
-            dto = testerLicense(dto, current) as UpdateLicenseDto;
+            if (dto.planType === 'TESTER') dto = testerLicense(dto, current) as UpdateLicenseDto;
+            else if (current.planType === 'TESTER') dto = upgradeFromTester(dto) as UpdateLicenseDto;
         }
         const { trialEndDate, subscriptionStart, subscriptionEnd, features, ...rest } = dto;
         await this.prisma.tenant.update({
@@ -122,6 +123,9 @@ export class PlatformService {
     async addPayment(tenantId: string, dto: CreatePaymentDto) {
         await this.assertNotSystemTenant(tenantId);
         const days = dto.extendDays ?? 0;
+        if (days > 0 && (await this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { planType: true } }))?.planType === 'TESTER') {
+            throw new BadRequestException('این فروشگاه تستر است؛ اول پلن پولی را اعمال کنید، بعد پرداخت را ثبت کنید');
+        }
         await this.prisma.$transaction(async (tx) => {
             await tx.subscriptionInvoice.create({
                 data: {

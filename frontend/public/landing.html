@@ -34,14 +34,14 @@ footer{position:relative;z-index:1;text-align:center;padding:18px;background:var
 <body>
 <nav>
   <span class="logo">⚙ یدکی‌یار</span>
-  <div class="btns"><a class="btn line" href="/login">ورود</a><a class="btn" href="#signup">ثبت‌نام</a></div>
+  <div class="btns"><a class="btn line" href="/login">ورود</a><a class="btn" href="/register">ثبت‌نام</a></div>
 </nav>
 <canvas id="c" aria-hidden="true"></canvas>
 <main>
   <section><div class="box">
     <h1>مغازه‌ات را <em>قطعه‌به‌قطعه</em> بشناس</h1>
     <p>نرم‌افزار فروشگاه لوازم یدکی خودرو. صفحه را پایین بکش تا مجموعه‌ی ترمز باز شود؛ هر قطعه یک بخش از کار مغازه است.</p>
-    <div class="btns"><a class="btn" href="#signup">ثبت‌نام و تستر رایگان</a><a class="btn line" href="/login">ورود</a></div>
+    <div class="btns"><a class="btn" href="/register">ثبت‌نام رایگان</a><a class="btn line" href="/login">ورود</a></div>
   </div></section>
   <section><div class="box"><div class="code">PART 01 · ROTOR</div>
     <h2>جستجو با شماره فنی</h2><p>شماره فنی، کد OEM، بارکد یا نام خودرو را بزن؛ موجودی، قیمت و کالای جایگزین را ببین.</p></div></section>
@@ -51,8 +51,10 @@ footer{position:relative;z-index:1;text-align:center;padding:18px;background:var
     <h2>انبار، چک و بدهی</h2><p>موجودی هر شعبه، سررسید چک‌ها، حساب مشتریان و گزارش سود در یک جا.</p></div></section>
   <section id="signup"><div class="box">
     <h2>ثبت‌نام</h2>
-    <p>برای ساخت حساب فروشگاه پیام بدهید یا تماس بگیرید. تستر ۳۰ روزه تا ۱۰۰ کالا است و ورود از فایل، مودیان و پیامک ندارد.</p>
-    <div class="btns"><a class="btn" id="wa">ثبت‌نام در واتساپ</a><a class="btn line" id="call">تماس تلفنی</a></div>
+    <p>ثبت‌نام رایگان است و همین حالا فروشگاهتان ساخته می‌شود. تستر ۳۰ روزه تا ۱۰۰ کالا است و ورود از فایل، مودیان و پیامک ندارد.</p>
+    <div class="btns"><a class="btn" href="/register">ثبت‌نام رایگان</a></div>
+    <p class="hint">برای خرید اشتراک:</p>
+    <div class="btns"><a class="btn line" id="wa">واتساپ</a><a class="btn line" id="call">تماس تلفنی</a></div>
     <p class="hint">حساب دارید؟ <a class="btn line" href="/login">ورود</a></p>
   </div></section>
 </main>
@@ -60,7 +62,7 @@ footer{position:relative;z-index:1;text-align:center;padding:18px;background:var
 <script>
 const PHONE = '09188774305';
 document.getElementById('call').href = 'tel:' + PHONE;
-document.getElementById('wa').href = 'https://wa.me/98' + PHONE.slice(1) + '?text=' + encodeURIComponent('سلام، برای ثبت‌نام در یدکی‌یار پیام می‌دهم.');
+document.getElementById('wa').href = 'https://wa.me/98' + PHONE.slice(1) + '?text=' + encodeURIComponent('سلام، می‌خواهم اشتراک یدکی‌یار را بخرم.');
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
