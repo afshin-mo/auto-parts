@@ -74,6 +74,13 @@ BEGIN
   DROP POLICY IF EXISTS system_all ON audit_logs;
   CREATE POLICY system_all ON audit_logs TO auto_parts_system USING (true) WITH CHECK (true);
 
+  -- جدول‌های سراسری پلتفرم: فقط نقش سیستمی (ثبت‌نام و پنل مدیریت)
+  FOREACH t IN ARRAY ARRAY['platform_settings', 'signup_otps'] LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS system_all ON %I', t);
+    EXECUTE format('CREATE POLICY system_all ON %I TO auto_parts_system USING (true) WITH CHECK (true)', t);
+  END LOOP;
+
   -- ۴) خود جدول فروشگاه‌ها
   ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;
   DROP POLICY IF EXISTS tenant_isolation ON tenants;

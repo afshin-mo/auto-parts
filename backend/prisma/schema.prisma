@@ -1015,3 +1015,23 @@ model SubscriptionInvoice {
   @@index([status])
   @@map("subscription_invoices")
 }
+/// تنظیمات سراسری پلتفرم (مثل سرویس پیامک کد تأیید)
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_settings")
+}
+
+model SignupOtp {
+  phone       String   @id
+  codeHash    String   @map("code_hash")
+  expiresAt   DateTime @map("expires_at")
+  attempts    Int      @default(0)
+  sends       Int      @default(1)
+  windowStart DateTime @map("window_start")
+  sentAt      DateTime @map("sent_at")
+
+  @@map("signup_otps")
+}
