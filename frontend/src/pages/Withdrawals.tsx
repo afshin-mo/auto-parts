@@ -35,12 +35,12 @@ export default function Withdrawals() {
       <PageHead title="برداشت از حساب فروشگاه" sub="برداشت شرکا، کارمندان و صاحب فروشگاه؛ سابقه‌ی هر شخص ثبت می‌شود و در سود و زیان فروشگاه حساب نمی‌شود">
         {manage && <button className="btn btn--primary" onClick={() => { setErr(''); setOpen(true); }}><Icon name="plus" size={18} />ثبت برداشت</button>}
       </PageHead>
-      <div className="signs" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+      <div className="signs signs--3">
         <div className="sign sign--red"><div className="sign__in"><span className="sign__label">جمع برداشت‌ها در بازه</span><span className="sign__value num">{fmtCompact(sum.data?.total ?? 0)}<small>ریال</small></span></div></div>
         <div className="sign sign--dark"><div className="sign__in"><span className="sign__label">بیشترین برداشت</span><span className="sign__value" style={{ fontSize: 26 }}>{sum.data?.people[0]?.personName ?? '—'}</span><span className="sign__sub">{sum.data?.people[0] ? `${fmtMoney(sum.data.people[0].total)} ریال` : ''}</span></div></div>
         <div className="sign sign--blue"><div className="sign__in"><span className="sign__label">تعداد برداشت‌ها</span><span className="sign__value num">{toFa(sum.data?.people.reduce((s, p) => s + p.count, 0) ?? 0)}</span></div></div>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="grid split split--16" style={{ alignItems: 'start' }}>
         <section className="sheet">
           <div className="filters">
             <Field label="از تاریخ"><JalaliDate value={from} onChange={(v) => { v && setFrom(v); setPage(1); }} /></Field>

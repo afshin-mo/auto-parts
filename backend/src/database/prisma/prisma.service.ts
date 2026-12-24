@@ -30,6 +30,7 @@ export async function createPrismaService(config: ConfigService): Promise<Prisma
     const log = new Logger('Prisma');
     if (!ready) log.warn('ایزوله‌سازی فروشگاه‌ها در دیتابیس (RLS) فعال نیست: prisma/sql/002_rls.sql را با کاربر مالک اجرا کنید (docs/UPGRADE-V2.md). تا آن موقع فقط فیلترهای سطح برنامه فعال است.');
     else if (bypass) log.warn(`کاربر دیتابیس «${user}» سوپریوزر یا مالک جدول‌هاست و RLS برای او اعمال نمی‌شود؛ DATABASE_URL برنامه را روی کاربر auto_parts_app بگذارید (docs/UPGRADE-V2.md).`);
-    // برای کاربری که RLS را دور می‌زند نیازی به تغییر نقش نیست (و ممکن است اجازه‌اش را هم نداشته باشد)
-    return createTenantPrisma(raw, { rls: ready && !bypass }) as PrismaService;
+    // وقتی RLS اعمال نمی‌شود، تنظیم زمینه بی‌اثر است و فقط هر کوئری را ۴ رفت‌وبرگشت می‌کند
+    if (!ready || bypass) return raw as PrismaService;
+    return createTenantPrisma(raw) as PrismaService;
 }

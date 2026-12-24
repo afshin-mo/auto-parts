@@ -25,6 +25,7 @@ enum PlanType {
   BASIC
   PRO
   ENTERPRISE
+  TESTER
 }
 
 enum PlanStatus {

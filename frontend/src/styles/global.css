@@ -369,7 +369,14 @@ button.lane { background: transparent; border: 0; font: inherit; font-weight: 50
 .print-only { display: none; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 .totals .prevbal { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line-strong); }
-@media (max-width: 520px) { .brand__name { display: none; } } /* جا برای شعبه و کاربر؛ آرم می‌ماند */
+/* لوگو و نام همیشه دیده شوند؛ جا را آواتار و انتخاب شعبه می‌دهند */
+@media (max-width: 520px) {
+  .brand { flex: 1 0 auto; }
+  .brand__name { font-size: 18px; }
+  .userchip__av { display: none; }
+  .branchchip { min-width: 0; flex-shrink: 1; }
+  .branchchip select { min-width: 0; max-width: 84px; }
+}
 /* ── شعبه، نوار پایین موبایل و کارت‌شدن جدول‌ها ── */
 .branchchip { display: inline-flex; align-items: center; gap: 6px; background: var(--reflect); border: 2px solid var(--reflect-d); color: var(--asphalt); border-radius: 6px; padding: 0 8px; height: 38px; font-weight: 700; white-space: nowrap; }
 .branchchip select { border: 0; background: transparent; font: inherit; font-weight: 700; color: inherit; max-width: 170px; cursor: pointer; outline: none; }

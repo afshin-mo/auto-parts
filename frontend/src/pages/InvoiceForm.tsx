@@ -1,3 +1,4 @@
+import { useSaleSms } from '../components/SaleSms';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -136,6 +137,7 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
     // eslint-disable-next-line
   }, []);
   const validRef = useRef(false); validRef.current = valid;
+  const sms = useSaleSms(party?.mobile);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -147,7 +149,7 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
       if (!isSale) { body.supplierInvoiceNumber = supplierInv || undefined; body.updatePurchasePrice = updatePrice; }
       return (await api.post<{ id: string }>(`/${kind}`, body)).data;
     },
-    onSuccess: (inv) => { toast('فاکتور ثبت شد'); nav(`/${kind}/${inv.id}`); },
+    onSuccess: (inv) => { toast('فاکتور ثبت شد'); if (isSale && !isProforma) void sms.send(inv.id); nav(`/${kind}/${inv.id}`); },
     onError: (e: ApiError) => { setErrs([e.message, ...(e.details ?? [])]); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   });
 
@@ -281,6 +283,7 @@ export default function InvoiceForm({ kind }: { kind: 'sales' | 'purchases' | 'p
               {remaining > 0 && <div className={`callout ${needParty ? 'red' : ''}`}>{needParty ? 'برای نسیه ابتدا ' + (isSale ? 'مشتری' : 'تأمین‌کننده') + ' را انتخاب کنید' : <>مانده حساب این فاکتور: <b>{fmtMoney(remaining)}</b></>}</div>}
               {!isSale && <label className="check sm"><input type="checkbox" checked={updatePrice} onChange={(e) => setUpdatePrice(e.target.checked)} />قیمت خرید کالاها با این فاکتور به‌روز شود</label>}
               </>}
+              {isSale && !isProforma && sms.field}
               <button className="btn btn--primary btn--block" style={{ height: 52, fontSize: 17 }} disabled={!valid || save.isPending} onClick={() => { setErrs([]); save.mutate(); }}>
                 {save.isPending ? 'در حال ثبت…' : isProforma ? 'ثبت پیش‌فاکتور' : isSale ? 'ثبت فاکتور فروش' : 'ثبت فاکتور خرید'}
               </button>

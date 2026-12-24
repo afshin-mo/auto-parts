@@ -24,7 +24,7 @@ export class SmsController {
     test(@TenantId() t: string, @CurrentUser() u: { id: string }, @Body() dto: TestSmsDto) { return this.service.test(t, u.id, dto.receptor); }
 
     @Post('invoice/:id') @HttpCode(200) @Perm('sms.use')
-    invoice(@TenantId() t: string, @CurrentUser() u: { id: string }, @Param('id') id: string, @Body() dto: InvoiceSmsDto) { return this.service.sendInvoice(t, u.id, id, dto.payUrl); }
+    invoice(@TenantId() t: string, @CurrentUser() u: { id: string }, @Param('id') id: string, @Body() dto: InvoiceSmsDto) { return this.service.sendInvoice(t, u.id, id, dto.payUrl, dto.mobile); }
 
     @Post('remind') @HttpCode(200) @Perm('sms.remind')
     remind(@TenantId() t: string, @CurrentUser() u: { id: string }, @Body() dto: RemindDto) { return this.service.remindDebtors(t, u.id, dto); }

@@ -8,6 +8,7 @@ import { useVat } from '../lib/vat';
 import {
   CatalogItem, CatalogLot, CatalogMeta, QueuedSale, discardSale, enqueueSale, flushQueue, getCatalog, getCatalogMeta, getCustomers, isOnline, listQueue, normalize, syncCustomers, CachedCustomer, retrySale, searchCatalog, syncCatalog, useOffline,
 } from '../lib/offline';
+import { useSaleSms } from '../components/SaleSms';
 import { Icon } from '../components/Icon';
 import { Empty, Modal, NumInput, PageHead, Stamp, useUi } from '../components/ui';
 
@@ -51,6 +52,7 @@ export default function QuickSale() {
   // اگر نام تایپ‌شده دقیقاً یکی از مشتریان ثبت‌شده باشد، همان مشتری انتخاب می‌شود
   const customer = useMemo(() => customers.find((c) => normalize(c.name) === normalize(partyName)), [customers, partyName]);
   const vat = useVat();
+  const sms = useSaleSms(customer?.mobile);
   const [done, setDone] = useState<Done | null>(null);
   const [lotFor, setLotFor] = useState<{ p: CatalogItem; lots: CatalogLot[] } | null>(null);
   const [queue, setQueue] = useState<QueuedSale[]>([]);
@@ -130,6 +132,8 @@ export default function QuickSale() {
     };
     await enqueueSale(sale);                                   // اول ذخیره، بعد ارسال؛ هیچ فروشی با بسته‌شدن تب گم نمی‌شود
     const res = isOnline() ? (await flushQueue(scope)).find((r) => r.clientRequestId === id) : undefined;
+    if (res?.invoiceId) void sms.send(res.invoiceId);
+    else if (sms.wanted) toast('پیامک ارسال نشد؛ بعد از ثبت فاکتور از صفحه‌ی فاکتور بفرستید', 'error');
     setDone({ id, total: calc.total, lines: sale.lines, createdAt, invoiceNumber: res?.invoiceNumber, error: res?.error, partyName: sale.partyName, vatPercent: vat.percent });
     setLines([]); setPartyName(''); setPaidNow(''); reloadQueue();
   };
@@ -160,14 +164,14 @@ export default function QuickSale() {
           </div>
 
           {!lines.length ? <Empty icon="receipt" title="سبد خالی است" hint="کالا را جستجو یا بارکد را اسکن کنید و Enter بزنید" /> : (
-            <div className="tbl-wrap"><table className="tbl"><thead><tr><th>کالا</th><th>تعداد</th><th>قیمت</th><th>مبلغ</th><th /></tr></thead>
+            <div className="tbl-wrap"><table className="tbl tbl--cards"><thead><tr><th>کالا</th><th>تعداد</th><th>قیمت</th><th>مبلغ</th><th /></tr></thead>
               <tbody>{lines.map((l, i) => (
                 <tr key={l.uid}>
                   <td className="strong">{l.name}<div className="muted sm">{l.sku}{l.lotId && <> · قیمت خرید: {fmtMoney(l.cost)}</>}</div></td>
-                  <td><NumInput decimals value={l.quantity} onChange={(v) => setLines((ls) => ls.map((x, k) => (k === i ? { ...x, quantity: v } : x)))} /></td>
-                  <td><NumInput money value={l.unitPrice} onChange={(v) => setLines((ls) => ls.map((x, k) => (k === i ? { ...x, unitPrice: v } : x)))} /></td>
-                  <td className="num">{fmtMoney(Math.round(Number(l.quantity || 0) * Number(l.unitPrice || 0)))}</td>
-                  <td><button className="btn btn--sm btn--icon" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))}><Icon name="x" size={14} /></button></td>
+                  <td data-label="تعداد"><NumInput decimals value={l.quantity} onChange={(v) => setLines((ls) => ls.map((x, k) => (k === i ? { ...x, quantity: v } : x)))} /></td>
+                  <td data-label="قیمت"><NumInput money value={l.unitPrice} onChange={(v) => setLines((ls) => ls.map((x, k) => (k === i ? { ...x, unitPrice: v } : x)))} /></td>
+                  <td className="num" data-label="مبلغ">{fmtMoney(Math.round(Number(l.quantity || 0) * Number(l.unitPrice || 0)))}</td>
+                  <td className="actions"><button className="btn btn--sm btn--icon" aria-label="حذف ردیف" onClick={() => setLines((ls) => ls.filter((_, k) => k !== i))}><Icon name="x" size={14} /></button></td>
                 </tr>))}</tbody></table></div>
           )}
 
@@ -179,6 +183,7 @@ export default function QuickSale() {
             {method === 'CREDIT' && <span className="row" style={{ gap: 4 }}><NumInput money value={paidNow} onChange={setPaidNow} placeholder="پرداختی الان (اختیاری)" /></span>}
             <label className="check"><input type="checkbox" checked={vat.on} onChange={(e) => vat.setOn(e.target.checked)} />مالیات بر ارزش افزوده</label>
             {vat.on && <span className="row" style={{ gap: 4 }}><NumInput value={vat.raw} onChange={vat.setPercent} placeholder="درصد" /><span>٪</span></span>}
+            {sms.field}
             <span className="grow" />
             <div style={{ textAlign: 'end' }}>{vat.on && <div className="muted sm">مالیات {fmtMoney(calc.vatAmount)}</div>}<div className="muted sm">{vat.percent ? `جمع با مالیات ${toFa(vat.percent)}٪` : 'جمع'} (برآورد)</div><b className="num" style={{ fontSize: 20 }}>{fmtMoney(calc.total)}</b></div>
             <button className="btn btn--primary" disabled={!lines.length || valid.length !== lines.length || !canSell || vat.missing} onClick={() => void submit()}><Icon name="check" size={16} />ثبت فروش</button>

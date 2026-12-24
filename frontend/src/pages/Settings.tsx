@@ -11,6 +11,7 @@ import { BranchesCard, RolesCard, useBranchList, useRoleList } from '../componen
 
 interface Tenant { name: string; ownerName?: string; city?: string; address?: string; phone?: string; economicCode?: string; nationalId?: string; planType: string; planStatus: string; trialEndDate?: string; maxProducts: number; maxUsers: number; maxBranches?: number; settings?: { costMethod?: string }; usage: { products: number; users: number } }
 interface U { id: string; name: string; phone: string; role: string; roleId?: string | null; roleName?: string | null; allBranches?: boolean; branchIds?: string[]; defaultBranchId?: string | null; isActive: boolean; lastLoginAt?: string }
+const PLAN: Record<string, string> = { FREE: 'رایگان', BASIC: 'پایه', PRO: 'حرفه‌ای', ENTERPRISE: 'سازمانی', TESTER: 'تستر' };
 const ASSIGN = ['TENANT_ADMIN', 'MANAGER', 'SALESMAN', 'ACCOUNTANT', 'WAREHOUSE'];
 
 export default function Settings() {
@@ -41,7 +42,7 @@ export default function Settings() {
   return (
     <>
       <PageHead title="تنظیمات" sub="مشخصات فروشگاه، کاربران و امنیت حساب" />
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.3fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <div className="grid split split--14" style={{ alignItems: 'start' }}>
         <div className="stack">
           <section className="sheet"><div className="sheet__head"><h2>مشخصات فروشگاه</h2></div><div className="sheet__body stack">
             <div className="grid g2">
@@ -62,8 +63,8 @@ export default function Settings() {
           </div></section>
 
           {has('users.view') && <section className="sheet"><div className="sheet__head"><h2>کاربران</h2><span className="grow" />{manageUsers && <button className="btn btn--sm btn--primary" onClick={() => { setErr(''); setNu(BLANK); setUf({}); }}>کاربر جدید</button>}</div>
-            <div className="tbl-wrap"><table className="tbl"><thead><tr><th>نام</th><th>موبایل</th><th>نقش</th><th>شعبه</th><th>آخرین ورود</th><th /></tr></thead>
-              <tbody>{users.data?.map((u) => <tr key={u.id} className={u.isActive ? '' : 'dim'}><td className="strong">{u.name}{u.id === user?.id && <span className="muted sm"> (شما)</span>}</td><td className="ltr">{u.phone}</td><td><Stamp tone={u.role === 'TENANT_ADMIN' ? 'green' : 'gray'}>{u.roleName ?? ROLES[u.role]}</Stamp></td><td className="muted sm">{u.allBranches === false ? (u.branchIds ?? []).map((id) => branchList.data?.find((b) => b.id === id)?.name).filter(Boolean).join('، ') : 'همه'}</td><td className="muted sm">{u.lastLoginAt ? fmtDate(u.lastLoginAt) : '—'}</td>
+            <div className="tbl-wrap"><table className="tbl tbl--cards"><thead><tr><th>نام</th><th>موبایل</th><th>نقش</th><th>شعبه</th><th>آخرین ورود</th><th /></tr></thead>
+              <tbody>{users.data?.map((u) => <tr key={u.id} className={u.isActive ? '' : 'dim'}><td data-label="نام" className="strong">{u.name}{u.id === user?.id && <span className="muted sm"> (شما)</span>}</td><td data-label="موبایل" className="ltr">{u.phone}</td><td data-label="نقش"><Stamp tone={u.role === 'TENANT_ADMIN' ? 'green' : 'gray'}>{u.roleName ?? ROLES[u.role]}</Stamp></td><td data-label="شعبه" className="muted sm">{u.allBranches === false ? (u.branchIds ?? []).map((id) => branchList.data?.find((b) => b.id === id)?.name).filter(Boolean).join('، ') : 'همه'}</td><td data-label="آخرین ورود" className="muted sm">{u.lastLoginAt ? fmtDate(u.lastLoginAt) : '—'}</td>
                 <td className="actions">{manageUsers && u.id !== user?.id && <><button className="btn btn--sm" onClick={() => { setErr(''); setNu({ name: u.name, phone: u.phone, password: '', role: u.role, roleId: u.roleId ?? '', allBranches: u.allBranches !== false, branchIds: u.branchIds ?? [], defaultBranchId: u.defaultBranchId ?? '' }); setUf({ u }); }}>دسترسی</button>{' '}{(u.role !== 'TENANT_ADMIN' || user?.role === 'TENANT_ADMIN') && <><button className="btn btn--sm" onClick={() => setRp({ u, password: '' })}>رمز جدید</button>{' '}</>}<button className={`btn btn--sm ${u.isActive ? 'btn--danger' : ''}`} onClick={() => toggle.mutate(u)}>{u.isActive ? 'غیرفعال' : 'فعال‌سازی'}</button></>}</td></tr>)}</tbody></table></div></section>}
         </div>
 
@@ -77,7 +78,7 @@ export default function Settings() {
               ]} />
             <Pager meta={audit.data?.meta} onPage={setApage} /></section>}
           <section className="sheet"><div className="sheet__head"><h2>طرح اشتراک</h2></div><div className="sheet__body stack" style={{ gap: 10 }}>
-            <div className="row"><Stamp tone="blue">{t.data.planType}</Stamp><Stamp tone={t.data.planStatus === 'ACTIVE' ? 'green' : 'amber'}>{t.data.planStatus === 'TRIAL' ? 'آزمایشی' : t.data.planStatus === 'ACTIVE' ? 'فعال' : t.data.planStatus}</Stamp>{t.data.trialEndDate && <span className="muted sm">تا {fmtDate(t.data.trialEndDate)}</span>}</div>
+            <div className="row"><Stamp tone="blue">{PLAN[t.data.planType] ?? t.data.planType}</Stamp><Stamp tone={t.data.planStatus === 'ACTIVE' ? 'green' : 'amber'}>{t.data.planStatus === 'TRIAL' ? 'آزمایشی' : t.data.planStatus === 'ACTIVE' ? 'فعال' : t.data.planStatus}</Stamp>{t.data.trialEndDate && <span className="muted sm">تا {fmtDate(t.data.trialEndDate)}</span>}</div>
             <div><div className="row sm"><span className="grow">کالاها</span><b>{toFa(t.data.usage.products)} از {toFa(t.data.maxProducts)}</b></div><div className="hbar"><i style={{ width: `${Math.min(100, (t.data.usage.products / t.data.maxProducts) * 100)}%` }} /></div></div>
             <div><div className="row sm"><span className="grow">کاربران</span><b>{toFa(t.data.usage.users)} از {toFa(t.data.maxUsers)}</b></div><div className="hbar"><i style={{ width: `${Math.min(100, (t.data.usage.users / t.data.maxUsers) * 100)}%` }} /></div></div>
           </div></section>

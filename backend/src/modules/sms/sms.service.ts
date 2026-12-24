@@ -65,14 +65,14 @@ export class SmsService {
         return { sent: true };
     }
 
-    async sendInvoice(tenantId: string, userId: string, invoiceId: string, payUrl?: string) {
+    async sendInvoice(tenantId: string, userId: string, invoiceId: string, payUrl?: string, to?: string) {
         const inv = await this.prisma.invoice.findFirst({ where: { id: invoiceId, tenantId, invoiceType: 'SALE', deletedAt: null }, include: { party: true, tenant: { select: { name: true } } } });
         if (!inv) throw new NotFoundException('فاکتور پیدا نشد');
-        const mobile = inv.party?.mobile || inv.party?.phone;
+        const mobile = to || inv.party?.mobile || inv.party?.phone;
         if (!mobile) throw new BadRequestException('برای این مشتری شماره موبایل ثبت نشده است');
         if (payUrl && !/^https?:\/\//.test(payUrl)) throw new BadRequestException('لینک پرداخت نامعتبر است');
         const rem = Number(inv.remainingAmount);
-        const text = `${inv.party!.name} عزیز، فاکتور ${inv.invoiceNumber} به مبلغ ${faMoney(Number(inv.totalAmount))} ریال از ${inv.tenant.name} صادر شد.` +
+        const text = `${inv.party?.name ?? inv.partyName ?? 'مشتری'} عزیز، از خرید شما از ${inv.tenant.name} سپاسگزاریم.\nفاکتور ${inv.invoiceNumber} به مبلغ ${faMoney(Number(inv.totalAmount))} ریال.` +
             (rem > 0 ? ` مانده: ${faMoney(rem)} ریال.` : '') + (payUrl && rem > 0 ? `\nپرداخت آنلاین: ${payUrl}` : '');
         const r = await this.send(tenantId, userId, mobile, text, 'INVOICE', inv.id);
         if (!r.ok) throw new BadRequestException(r.error ?? 'ارسال ناموفق بود');

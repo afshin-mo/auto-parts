@@ -1,6 +1,6 @@
 import { ALL_FEATURES } from '../../common/features';
 import { extendSubscription, labelAction } from './license.util';
-import { PLAN_PRESETS } from './plan-presets';
+import { PLAN_PRESETS, testerLicense } from './plan-presets';
 
 describe('extendSubscription', () => {
     const now = new Date('2026-06-01T00:00:00Z');
@@ -24,6 +24,21 @@ describe('labelAction', () => {
         expect(labelAction('POST /api/v1/platform/tenants/:id/payments')).toBe('ثبت پرداخت اشتراک');
         expect(labelAction('PATCH /api/v1/platform/tenants/:id/users/:userId')).toBe('ویرایش کاربر');
         expect(labelAction('POST /x/other')).toBe('POST /x/other');
+    });
+});
+
+describe('testerLicense', () => {
+    const now = new Date('2026-06-01T00:00:00Z');
+    it('ورود به تستر: ۳۰ روز، حداکثر ۱۰۰ کالا، بدون انتقال/مودیان/پیامک', () => {
+        const r = testerLicense({ maxProducts: 5000, features: [...ALL_FEATURES], planStatus: 'ACTIVE' }, { planType: 'PRO', trialEndDate: null }, now);
+        expect(r.trialEndDate).toBe('2026-07-01T00:00:00.000Z');
+        expect(r).toMatchObject({ planStatus: 'TRIAL', maxProducts: 100, subscriptionEnd: null });
+        for (const k of ['data_import', 'moodian', 'sms']) expect(r.features).not.toContain(k);
+    });
+    it('ذخیره‌ی دوباره تاریخ را تمدید نمی‌کند و تعلیق می‌ماند', () => {
+        const end = new Date('2026-06-05T00:00:00Z');
+        const r = testerLicense({ planStatus: 'SUSPENDED' }, { planType: 'TESTER', trialEndDate: end }, now);
+        expect(r).toMatchObject({ planStatus: 'SUSPENDED', trialEndDate: end.toISOString() });
     });
 });
 
