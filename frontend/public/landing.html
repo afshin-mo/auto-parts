@@ -8,127 +8,110 @@
 <link rel="icon" href="/favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0d1214;--y:#f2c417;--g:#19a77a;--t:#eef2ee}
+:root{--bg:#101416;--ink:#15191b;--y:#f2c417;--g:#19a77a;--r:#e0533f;--t:#eef2ee}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;font:16px/1.9 Vazirmatn,Tahoma,sans-serif;color:var(--t);background:var(--bg) linear-gradient(#ffffff08 1px,transparent 1px) 0 0/100% 32px;overflow-x:hidden}
-h1,h2,.logo{font-family:Lalezar,Tahoma,sans-serif;font-weight:400;line-height:1.3;margin:0}
-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
-nav{position:fixed;top:0;inset-inline:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 18px;background:#0d1214cc;backdrop-filter:blur(8px)}
-.logo{font-size:28px;color:var(--y)}
+body{margin:0;font:16px/1.9 Vazirmatn,Tahoma,sans-serif;background:var(--bg);color:var(--t);overflow-x:hidden}
+h1,h2,.logo{font-family:Lalezar,Tahoma,sans-serif;font-weight:400;line-height:1.35;margin:0}
+h1{font-size:clamp(36px,6vw,66px)}h2{font-size:clamp(30px,4vw,44px)}em{font-style:normal;color:var(--y)}
+nav{position:fixed;top:0;inset-inline:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#101416e6}
+.logo{font-size:24px;color:var(--y)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
-.btn{display:inline-block;padding:8px 18px;border-radius:6px;border:2px solid var(--y);background:var(--y);color:#111;font-weight:700;text-decoration:none}
-.btn.line{background:transparent;color:var(--t)}
-main{position:relative;z-index:1}
-section{min-height:100vh;display:flex;align-items:center;padding:90px 6vw 40px}
-.box{max-width:440px;background:#0d1214d9;border-inline-start:6px solid var(--y);padding:20px 22px}
-h1{font-size:clamp(36px,6vw,68px)}
-h2{font-size:clamp(30px,4vw,44px)}
-h1 em{font-style:normal;color:var(--y)}
-.code{font:700 13px monospace;color:var(--g);direction:ltr;text-align:right}
-.hint{color:#9aa7a3;font-size:14px}
-footer{position:relative;z-index:1;text-align:center;padding:18px;background:var(--bg);font-size:14px}
-@media(max-width:760px){section{align-items:flex-end;padding:80px 14px 24px}.logo{font-size:22px}.btn{padding:6px 12px;font-size:14px}}
+.btn{padding:8px 18px;border:2px solid var(--y);border-radius:8px;background:var(--y);color:var(--ink);font-weight:700;text-decoration:none}
+.btn.line{background:none;color:var(--t)}
+section{--p:1;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:clip;align-items:center;gap:30px;max-width:1100px;margin:auto;padding:80px 20px 40px}
+.copy{opacity:var(--p);translate:0 calc((1 - var(--p))*30px)}
+/* صحنه: صفحه‌های تخت در فضای سه‌بعدی؛ ‎--p از ۰ تا ۱ با اسکرول */
+.stage{perspective:1100px;height:380px;display:grid;place-items:center}
+.scene{display:grid;width:min(330px,80vw);transform-style:preserve-3d}
+.layer{grid-area:1/1;transform-style:preserve-3d;background:var(--t);color:var(--ink);border-radius:14px;padding:14px;box-shadow:-10px 14px 0 #0007;font-size:14px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;margin-top:8px;border-radius:8px;background:#fff;white-space:nowrap}
+.tag{font-weight:700;color:var(--g)}
+.iso .scene{transform:rotateX(calc(var(--p)*52deg)) rotateZ(calc(var(--p)*38deg));height:210px}
+.iso .layer{transform:translateZ(calc(var(--i)*var(--p)*105px));opacity:calc(1 - var(--i)*.04);border-bottom:6px solid var(--y)}
+.fly .scene{transform:rotateY(calc(-28deg + var(--p)*14deg))}
+.fly .row{transform:translate3d(calc((1 - var(--p))*var(--i)*-70px),0,calc(var(--i)*var(--p)*30px));opacity:var(--p);box-shadow:-4px 6px 0 #0002}
+.fold .layer{transform-origin:top;transform:rotateX(calc((1 - var(--p))*-95deg + 8deg)) rotateY(10deg)}
+.bars{display:flex;align-items:flex-end;justify-content:space-around;height:200px;transform-style:preserve-3d}
+.bar{width:36px;height:calc(var(--h)*var(--p));background:var(--g);box-shadow:7px -7px 0 #0f6b4f;border-radius:3px}
+.bars+.row{justify-content:center}
+.flat .scene{transform:rotateX(18deg) rotateY(-14deg)}
+.deck .layer{transform-origin:50% 130%;transform:translateY(calc((var(--i) - 1)*var(--p)*62px)) rotate(calc((var(--i) - 1)*var(--p)*5deg)) translateZ(calc(var(--i)*22px));height:200px;border-top:10px solid var(--c)}
+#signup{display:block;text-align:center;min-height:80vh;padding-top:140px}
+#signup .btns{justify-content:center;margin:14px 0}
+footer{text-align:center;padding:18px;font-size:14px;color:#9aa7a3}
+@media(max-width:760px){section{grid-template-columns:minmax(0,1fr);gap:0;align-content:center}.stage{height:340px}.scene{width:min(300px,76vw)}.iso .scene{scale:.72;translate:0 34px}.btn{padding:5px 12px;font-size:14px}}
 </style>
 </head>
 <body>
-<nav>
-  <span class="logo">⚙ یدکی‌یار</span>
-  <div class="btns"><a class="btn line" href="/login">ورود</a><a class="btn" href="/register">ثبت‌نام</a></div>
-</nav>
-<canvas id="c" aria-hidden="true"></canvas>
+<nav><span class="logo">⚙ یدکی‌یار</span><div class="btns"><a class="btn line" href="/login">ورود</a><a class="btn" href="/register">ثبت‌نام</a></div></nav>
 <main>
-  <section><div class="box">
-    <h1>مغازه‌ات را <em>قطعه‌به‌قطعه</em> بشناس</h1>
-    <p>نرم‌افزار فروشگاه لوازم یدکی خودرو. صفحه را پایین بکش تا مجموعه‌ی ترمز باز شود؛ هر قطعه یک بخش از کار مغازه است.</p>
-    <div class="btns"><a class="btn" href="/register">ثبت‌نام رایگان</a><a class="btn line" href="/login">ورود</a></div>
-  </div></section>
-  <section><div class="box"><div class="code">PART 01 · ROTOR</div>
-    <h2>جستجو با شماره فنی</h2><p>شماره فنی، کد OEM، بارکد یا نام خودرو را بزن؛ موجودی، قیمت و کالای جایگزین را ببین.</p></div></section>
-  <section><div class="box"><div class="code">PART 02 · CALIPER</div>
-    <h2>فروش سریع پیشخوان</h2><p>فاکتور در چند ثانیه. فروش سریع هنگام قطعی اینترنت هم ثبت و بعداً ارسال می‌شود.</p></div></section>
-  <section><div class="box"><div class="code">PART 03 · HUB</div>
-    <h2>انبار، چک و بدهی</h2><p>موجودی هر شعبه، سررسید چک‌ها، حساب مشتریان و گزارش سود در یک جا.</p></div></section>
-  <section id="signup"><div class="box">
-    <h2>ثبت‌نام</h2>
-    <p>ثبت‌نام رایگان است و همین حالا فروشگاهتان ساخته می‌شود. تستر ۳۰ روزه تا ۱۰۰ کالا است و ورود از فایل، مودیان و پیامک ندارد.</p>
-    <div class="btns"><a class="btn" href="/register">ثبت‌نام رایگان</a></div>
-    <p class="hint">برای خرید اشتراک:</p>
-    <div class="btns"><a class="btn line" id="wa">واتساپ</a><a class="btn line" id="call">تماس تلفنی</a></div>
-    <p class="hint">حساب دارید؟ <a class="btn line" href="/login">ورود</a></p>
-  </div></section>
+<section>
+  <div class="copy"><h1>کل مغازه، <em>لایه‌به‌لایه</em> جلوی چشمت</h1><p>نرم‌افزار فروشگاه لوازم یدکی خودرو: جستجوی قطعه، فاکتور، انبار و حساب مشتری.</p>
+  <div class="btns"><a class="btn" href="/register">ثبت‌نام رایگان</a><a class="btn line" href="/login">ورود</a></div></div>
+  <div class="stage iso"><div class="scene">
+    <div class="layer" style="--i:0"><b>📦 انبار</b><div class="row">موجودی شعبه‌ها<span class="tag">✓</span></div></div>
+    <div class="layer" style="--i:1"><b>🧾 فاکتور</b><div class="row">فروش سریع<span class="tag">✓</span></div></div>
+    <div class="layer" style="--i:2"><b>🔎 جستجو</b><div class="row">شماره فنی / OEM<span class="tag">✓</span></div><div class="row">خودروی سازگار<span class="tag">✓</span></div></div>
+  </div></div>
+</section>
+<section>
+  <div class="copy"><h2>قطعه را <em>فوری</em> پیدا کن</h2><p>با شماره فنی، کد OEM، بارکد یا نام خودرو؛ موجودی، قیمت و کالای جایگزین کنار هم.</p></div>
+  <div class="stage fly"><div class="scene"><div class="layer" style="grid-area:1/1"><b>🔎 لنت ترمز</b>
+    <div class="row" style="--i:1">لنت جلو<span class="tag">۱۲ عدد</span></div>
+    <div class="row" style="--i:2">لنت عقب<span class="tag">۵ عدد</span></div>
+    <div class="row" style="--i:3">جایگزین<span class="tag">۸ عدد</span></div><small>داده‌ی نمونه</small></div></div></div>
+</section>
+<section>
+  <div class="copy"><h2>فاکتور در <em>چند ثانیه</em></h2><p>فروش سریع پیشخوان؛ هنگام قطعی اینترنت هم ثبت و بعداً ارسال می‌شود.</p></div>
+  <div class="stage fold"><div class="scene"><div class="layer"><b>فاکتور فروش (نمونه)</b>
+    <div class="row">لنت جلو × ۱<span>۸۵۰٬۰۰۰</span></div><div class="row">فیلتر روغن × ۲<span>۳۶۰٬۰۰۰</span></div><div class="row"><b>جمع</b><b class="tag">۱٬۲۱۰٬۰۰۰</b></div></div></div></div>
+</section>
+<section>
+  <div class="copy"><h2>انبار و سود <em>زیر نظر</em></h2><p>موجودی هر شعبه، قیمت خریدهای مختلف و گزارش سود.</p></div>
+  <div class="stage flat"><div class="scene"><div class="layer"><b>فروش هفته (نمونه)</b>
+    <div class="bars"><i class="bar" style="--h:70px"></i><i class="bar" style="--h:120px"></i><i class="bar" style="--h:95px"></i><i class="bar" style="--h:160px"></i><i class="bar" style="--h:135px"></i></div></div></div></div>
+</section>
+<section>
+  <div class="copy"><h2>چک و بدهی <em>از قلم نمی‌افتد</em></h2><p>سررسید چک‌ها، بدهکاران، بستانکاران و صورت‌حساب مشتریان.</p></div>
+  <div class="stage deck"><div class="scene">
+    <div class="layer" style="--i:0;--c:var(--g)"><b>✅ تسویه‌شده</b></div>
+    <div class="layer" style="--i:1;--c:var(--y)"><b>🕒 چک سررسید</b></div>
+    <div class="layer" style="--i:2;--c:var(--r)"><b>💳 بدهکاران</b></div>
+  </div></div>
+</section>
+<section id="signup">
+  <h2>یک ماه <em>رایگان</em> امتحان کنید</h2>
+  <p>تستر ۳۰ روزه تا ۱۰۰ کالا؛ ورود از فایل، مودیان و پیامک در تستر فعال نیست.</p>
+  <div class="btns"><a class="btn" href="/register">ثبت‌نام رایگان</a></div>
+  <p>برای خرید اشتراک:</p>
+  <div class="btns"><a class="btn line" id="wa">واتساپ</a><a class="btn line" id="call">تماس تلفنی</a></div>
+</section>
 </main>
 <footer>یدکی‌یار — مدیریت فروشگاه قطعات یدکی</footer>
 <script>
 const PHONE = '09188774305';
 document.getElementById('call').href = 'tel:' + PHONE;
 document.getElementById('wa').href = 'https://wa.me/98' + PHONE.slice(1) + '?text=' + encodeURIComponent('سلام، می‌خواهم اشتراک یدکی‌یار را بخرم.');
-</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script>
-// اگر کتابخانه‌ها یا WebGL در دسترس نباشند، متن و دکمه‌ها بدون تغییر کار می‌کنند
-(() => {
-  if (!window.THREE) return;
-  let r;
-  try { r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true }); } catch { return; }
-  r.setPixelRatio(Math.min(devicePixelRatio, 2));
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, .1, 100);
-  cam.position.z = 13;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x223030, .9));
-  const sun = new THREE.DirectionalLight(0xffffff, 1); sun.position.set(4, 6, 8); scene.add(sun);
-  const mat = (color, metalness = .7, roughness = .35) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
-  const steel = mat(0xaab4b8), dark = mat(0x343c40), red = mat(0xd8432f, .3), yellow = mat(0xf2c417, .4);
-  const rig = new THREE.Group(); scene.add(rig);
-  const parts = [];
-  const part = (z) => { const g = new THREE.Group(); g.userData.z = z; rig.add(g); parts.push(g); return g; };
-  const add = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
-  const disc = (rad, h, seg = 48) => new THREE.CylinderGeometry(rad, rad, h, seg).rotateX(Math.PI / 2);
-  const around = (n, rad, fn) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; fn(Math.cos(a) * rad, Math.sin(a) * rad, a); } };
-
-  const rotor = part(0);
-  add(rotor, disc(2.6, .3), steel);
-  add(rotor, disc(1.15, .5), dark);
-  around(24, 2, (x, y) => add(rotor, disc(.13, .34, 12), dark, x, y));
-  const hub = part(-1);
-  add(hub, disc(1, .8), dark, 0, 0, -.6);
-  around(5, .7, (x, y) => add(hub, disc(.12, 1.6, 12), steel, x, y, .2));
-  const nuts = part(2);
-  around(5, .7, (x, y) => add(nuts, disc(.22, .3, 6), yellow, x, y, .8));
-  const caliper = part(1);
-  const arc = new THREE.Shape();
-  arc.absarc(0, 0, 3, -.55, .55, false); arc.absarc(0, 0, 1.8, .55, -.55, true);
-  add(caliper, new THREE.ExtrudeGeometry(arc, { depth: .9, bevelSize: .08, bevelThickness: .08, curveSegments: 24 }), red, 0, 0, -.45);
-  const gear = part(-2);
-  add(gear, new THREE.TorusGeometry(1.7, .22, 12, 48), yellow);
-  around(18, 1.98, (x, y, a) => { add(gear, new THREE.BoxGeometry(.4, .24, .3), yellow, x, y).rotation.z = a; });
-
-  const state = { p: 0 };
-  let drag = 0, lastX = null;
-  addEventListener('pointerdown', (e) => { lastX = e.clientX; });
-  addEventListener('pointerup', () => { lastX = null; });
-  addEventListener('pointercancel', () => { lastX = null; });
-  addEventListener('pointermove', (e) => { if (lastX !== null) { drag += (e.clientX - lastX) * .01; lastX = e.clientX; } });
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (window.gsap && window.ScrollTrigger) {
-    gsap.registerPlugin(ScrollTrigger);
-    gsap.to(state, { p: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: .6 } });
-    if (!still) gsap.from(rig.scale, { x: .01, y: .01, z: .01, duration: 1.4, ease: 'back.out(1.4)' });
-  } else {
-    addEventListener('scroll', () => { state.p = scrollY / (document.documentElement.scrollHeight - innerHeight); });
-  }
-  const resize = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
-  addEventListener('resize', resize); resize();
-  r.setAnimationLoop((ms) => {
-    const open = Math.sin(Math.min(state.p, 1) * Math.PI), wide = innerWidth > 760;
-    parts.forEach((g) => { g.position.z = g.userData.z * open * 1.9; });
-    rig.position.set(wide ? -2.8 : 0, wide ? 0 : 1.6, wide ? 0 : -7);
-    rig.rotation.set(-.15, .35 + open * .8 + drag + (still ? 0 : Math.sin(ms / 2500) * .12), 0);
-    rotor.rotation.z = gear.rotation.z = still ? 0 : ms / 4000 + state.p * 6;
-    r.render(scene, cam);
-  });
-})();
+// پیشرفت هر بخش (۰ تا ۱) از روی جای آن در صفحه؛ با «کاهش حرکت» همه‌چیز ثابت و کامل است
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const all = [...document.querySelectorAll('section:not(#signup)')];
+  let queued = false;
+  const paint = () => {
+    queued = false;
+    all.forEach((s, n) => {
+      let p = Math.min(1, Math.max(0, (innerHeight - s.getBoundingClientRect().top) / (innerHeight * .85)));
+      if (!n) p = Math.min(1, intro);
+      s.style.setProperty('--p', (1 - (1 - p) ** 3).toFixed(3));
+    });
+  };
+  let intro = 0;
+  const open = (t0) => (t) => { intro = (t - t0) / 1400; paint(); if (intro < 1) requestAnimationFrame(open(t0)); };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(paint); } }, { passive: true });
+  addEventListener('resize', paint);
+  paint();
+  requestAnimationFrame((t) => open(t)(t));
+}
 </script>
 </body>
 </html>
