@@ -13,6 +13,7 @@ import { TransformInterceptor } from './common/interceptors/transform.intercepto
 
 async function bootstrap() {
     const app = await NestFactory.create(AppModule);
+    app.getHttpAdapter().getInstance().set('trust proxy', 1); // محدودیت نرخ بر اساس IP کاربر، نه IP پراکسی
     const config = app.get(ConfigService);
 
     app.use(tenantContext.middleware);

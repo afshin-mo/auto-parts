@@ -41,6 +41,7 @@ export default function Login() {
           <Field label="رمز عبور" required><input className="input input--num" type="password" autoComplete="current-password" value={f.password} onChange={set('password')} /></Field>
           {err.length > 0 && <div className="callout red">{err.map((m) => <div key={m}>{m}</div>)}</div>}
           <button className="btn btn--primary btn--block" disabled={busy}>{busy ? 'در حال ارسال…' : 'ورود'}</button>
+          <a href="/register">حساب ندارید؟ ثبت‌نام رایگان</a>
         </form>
       </section>
     </div>

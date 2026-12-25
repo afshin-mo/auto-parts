@@ -1,5 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { SignupOtpService } from '../auth/signup-otp.service';
+import { OtpSettingsDto, PhoneDto } from '../auth/dto/otp.dto';
 import { PlatformService } from './platform.service';
 import { ApplyPlanDto, CreatePaymentDto, CreatePlatformTenantDto, UpdateLicenseDto } from './dto/platform.dto';
 import { CreateUserDto, ResetPasswordDto, UpdateUserDto } from '../users/dto/user.dto';
@@ -13,7 +15,16 @@ import { tenantContext } from '../../common/tenant-context';
 @Roles('SUPER_ADMIN')
 @Controller('platform')
 export class PlatformController {
-    constructor(private readonly service: PlatformService) { }
+    constructor(private readonly service: PlatformService, private readonly otp: SignupOtpService) { }
+
+    @Get('otp-sms')
+    otpSettings() { return tenantContext.asSystem(() => this.otp.getSettings()); }
+
+    @Patch('otp-sms')
+    updateOtpSettings(@Body() dto: OtpSettingsDto) { return tenantContext.asSystem(() => this.otp.updateSettings(dto)); }
+
+    @Post('otp-sms/test')
+    testOtp(@Body() dto: PhoneDto) { return tenantContext.asSystem(() => this.otp.test(dto.phone)); }
 
     @Get('meta')
     meta() { return this.service.meta(); }

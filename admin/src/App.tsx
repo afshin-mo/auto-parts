@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, hasSession, login, logout, setLogoutHandler, type Me, type Meta as PageMeta } from './api';
 import { Badge, Field, LicenseFields, PLAN_FA, STATUS_FA, emptyLicense, errText, fa, toPayload, type Meta, type Status, type Tenant } from './common';
 import Detail from './Detail';
+import OtpSettings from './OtpSettings';
 
 interface Stats { total: number; byStatus: Partial<Record<Status, number>> }
 
@@ -103,7 +104,7 @@ function Create({ meta, done, back }: { meta: Meta; done: (id: string) => void; 
 }
 
 /* ---------- ریشه ---------- */
-type Route = { name: 'list' } | { name: 'new' } | { name: 'tenant'; id: string };
+type Route = { name: 'list' } | { name: 'new' } | { name: 'otp' } | { name: 'tenant'; id: string };
 
 export default function App() {
   const [me, setMe] = useState<Me | null>(() => { try { return hasSession() ? JSON.parse(sessionStorage.getItem('adm.me') ?? 'null') : null; } catch { return null; } });
@@ -117,9 +118,10 @@ export default function App() {
   if (!me) return <main><Login onDone={(m) => { sessionStorage.setItem('adm.me', JSON.stringify(m)); setMe(m); }} /></main>;
   return (
     <main>
-      <header><b>مدیریت پلتفرم</b><span>{me.name}</span><button className="ghost" onClick={out}>خروج</button></header>
+      <header><b>مدیریت پلتفرم</b><span>{me.name}</span><button className="ghost" onClick={() => setRoute({ name: 'otp' })}>پیامک OTP</button><button className="ghost" onClick={out}>خروج</button></header>
       {metaErr && <p className="err">{metaErr}</p>}
       {route.name === 'list' && <List open={(id) => setRoute({ name: 'tenant', id })} create={() => setRoute({ name: 'new' })} />}
+      {route.name === 'otp' && <OtpSettings back={() => setRoute({ name: 'list' })} />}
       {meta && route.name === 'new' && <Create meta={meta} done={(id) => setRoute({ name: 'tenant', id })} back={() => setRoute({ name: 'list' })} />}
       {meta && route.name === 'tenant' && <Detail id={route.id} meta={meta} back={() => setRoute({ name: 'list' })} />}
     </main>

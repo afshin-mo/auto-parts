@@ -7,12 +7,17 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { effectivePermissions } from '../../common/permissions';
-import { enabledFeatures } from '../../common/features';
+import { enabledFeatures, storeFeatures } from '../../common/features';
+import { effectivePlanStatus, PlanStatusValue } from '../../common/utils/plan-status.util';
+import { PLAN_PRESETS, TESTER_DAYS } from '../platform/plan-presets';
+import { SignupDto } from './dto/signup.dto';
+import { Prisma } from '@prisma/client';
+import { randomBytes } from 'node:crypto';
 
 type UserWithTenant = {
     id: string; name: string; phone: string; email: string | null; role: string; tenantId: string;
     allBranches: boolean; defaultBranchId: string | null;
-    tenant: { name: string; slug: string; planType: string; planStatus: string; trialEndDate: Date | null; features: string[] };
+    tenant: { name: string; slug: string; planType: string; planStatus: string; trialEndDate: Date | null; subscriptionEnd: Date | null; features: string[] };
     customRole?: { name: string; permissions: string[] } | null;
 };
 
@@ -56,7 +61,7 @@ export class AuthService {
             tenantName: user.tenant.name,
             tenantSlug: user.tenant.slug,
             planType: user.tenant.planType,
-            planStatus: user.tenant.planStatus,
+            planStatus: effectivePlanStatus({ ...user.tenant, planStatus: user.tenant.planStatus as PlanStatusValue }),
             features: enabledFeatures(user.tenant.features),
             trialEndDate: user.tenant.trialEndDate,
             roleName: user.customRole?.name ?? null,
@@ -85,7 +90,7 @@ export class AuthService {
         return { ...this.issueTokens(user), user: await this.publicUser(user) };
     }
 
-    async register(dto: RegisterDto) {
+    async register(dto: RegisterDto, license: Partial<Prisma.TenantCreateInput> = {}) {
         const { phone, password, name, email, tenantName, tenantSlug } = dto;
 
         if (await this.prisma.user.findUnique({ where: { phone } })) {
@@ -112,6 +117,7 @@ export class AuthService {
                     maxUsers: 3,
                     maxBranches: 1,
                     settings: { currency: 'RIAL', vatPercent: 9 },
+                    ...license,
                 },
             });
             const branch = await tx.branch.create({
@@ -127,6 +133,15 @@ export class AuthService {
         });
 
         return { ...this.issueTokens(user), user: await this.publicUser({ ...user, tenant }) };
+    }
+
+    /** ثبت‌نام عمومی: همیشه پلن تستر (۳۰ روز، ۱۰۰ کالا) */
+    signup(dto: SignupDto) {
+        const { label: _label, features, ...limits } = PLAN_PRESETS.TESTER;
+        return this.register(
+            { ...dto, tenantSlug: `shop-${randomBytes(5).toString('hex')}` },
+            { ...limits, planType: 'TESTER', features: storeFeatures(features), trialEndDate: new Date(Date.now() + TESTER_DAYS * 86_400_000) },
+        );
     }
 
     async refreshToken(refreshToken: string) {

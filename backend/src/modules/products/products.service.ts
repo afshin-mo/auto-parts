@@ -63,10 +63,6 @@ export class ProductsService {
         if (data.location) data.location = normalizeName(data.location);
 
         const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: tenantId } });
-        const count = await this.prisma.product.count({ where: { tenantId, deletedAt: null } });
-        if (count >= tenant.maxProducts) {
-            throw new ForbiddenException(`سقف تعداد کالاهای طرح شما (${tenant.maxProducts} کالا) پر شده است`);
-        }
         if (rawSku && (await this.prisma.product.findFirst({ where: { tenantId, sku: rawSku } }))) {
             throw new ConflictException('کالایی با این کد (SKU) وجود دارد');
         }
@@ -80,6 +76,11 @@ export class ProductsService {
         for (let attempt = 0; ; attempt++) {
             try {
                 return await this.prisma.$transaction(async (tx) => {
+                    // قفل تا پایان تراکنش: درخواست‌های هم‌زمان نمی‌توانند از سقف رد شوند
+                    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${tenantId}))`;
+                    if ((await tx.product.count({ where: { tenantId, deletedAt: null } })) >= tenant.maxProducts) {
+                        throw new ForbiddenException(`سقف تعداد کالاهای طرح شما (${tenant.maxProducts} کالا) پر شده است؛ برای ارتقای اشتراک اقدام کنید`);
+                    }
                     const sku = rawSku || (await this.nextSku(tx, tenantId));
                     const product = await tx.product.create({ data: { ...data, sku, tenantId }, include: REFS });
                     await syncProductCodes(tx, tenantId, product.id, product);

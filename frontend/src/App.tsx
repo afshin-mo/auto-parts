@@ -7,6 +7,8 @@ import { Gate } from './components/FeatureGate';
 
 // هر صفحه یک chunk جدا؛ باندل اولیه فقط پوسته و ورود را دارد
 const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const Expired = lazy(() => import('./pages/Expired'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Products = lazy(() => import('./pages/Products'));
 const Sales = lazy(() => import('./pages/Sales'));
@@ -35,10 +37,14 @@ const StatementReport = lazy(() => import('./pages/StatementReport'));
 export default function App() {
   const { user, loading } = useAuth();
   if (loading) return <Loading />;
+  if (user && user.role !== 'SUPER_ADMIN' && ['EXPIRED', 'SUSPENDED', 'CANCELLED'].includes(user.planStatus)) {
+    return <Suspense fallback={<Loading />}><Expired /></Suspense>;
+  }
   return (
     <Suspense fallback={<Loading />}>
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register />} />
       <Route element={user ? <Layout /> : <Navigate to="/login" replace />}>
         <Route index element={<Dashboard />} />
         <Route path="products" element={<Products />} />

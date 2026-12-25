@@ -39,3 +39,9 @@ export function testerLicense<T extends { planStatus?: string; trialEndDate?: st
         features: (dto.features ?? preset.features).filter((k) => (preset.features as string[]).includes(k)),
     };
 }
+
+/** ارتقا از تستر: محدودیت زمانی تستر برداشته و دسترسی باز می‌شود. فقط فیلدهای لایسنس؛ به داده‌ی فروشگاه دست نمی‌زند. */
+export function upgradeFromTester<T extends { planStatus?: string; trialEndDate?: string | null }>(dto: T) {
+    const blocked = dto.planStatus === 'SUSPENDED' || dto.planStatus === 'CANCELLED';
+    return { ...dto, planStatus: blocked ? dto.planStatus : 'ACTIVE', trialEndDate: null };
+}
