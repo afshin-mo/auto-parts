@@ -10,79 +10,95 @@
 <style>
 :root{--bg:#101416;--ink:#15191b;--y:#f2c417;--g:#19a77a;--r:#e0533f;--t:#eef2ee}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font:16px/1.9 Vazirmatn,Tahoma,sans-serif;background:var(--bg);color:var(--t);overflow-x:hidden}
+body{margin:0;font:16px/1.9 Vazirmatn,Tahoma,sans-serif;background:var(--bg);color:var(--t)}
 h1,h2,.logo{font-family:Lalezar,Tahoma,sans-serif;font-weight:400;line-height:1.35;margin:0}
-h1{font-size:clamp(36px,6vw,66px)}h2{font-size:clamp(30px,4vw,44px)}em{font-style:normal;color:var(--y)}
-nav{position:fixed;top:0;inset-inline:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#101416e6}
+h1{font-size:clamp(34px,5.5vw,62px)}h2{font-size:clamp(28px,4vw,44px)}em{font-style:normal;color:var(--y)}
+p{margin:8px 0}ul{padding-inline-start:20px;margin:8px 0}li::marker{color:var(--y)}
+nav{position:fixed;top:0;inset-inline:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#101416ee}
+#bar{position:fixed;top:0;right:0;height:4px;width:0;background:var(--y);z-index:6}
 .logo{font-size:24px;color:var(--y)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btn{padding:8px 18px;border:2px solid var(--y);border-radius:8px;background:var(--y);color:var(--ink);font-weight:700;text-decoration:none}
 .btn.line{background:none;color:var(--t)}
-section{--p:1;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:clip;align-items:center;gap:30px;max-width:1100px;margin:auto;padding:80px 20px 40px}
-.copy{opacity:var(--p);translate:0 calc((1 - var(--p))*30px)}
-/* صحنه: صفحه‌های تخت در فضای سه‌بعدی؛ ‎--p از ۰ تا ۱ با اسکرول */
-.stage{perspective:1100px;height:380px;display:grid;place-items:center}
-.scene{display:grid;width:min(330px,80vw);transform-style:preserve-3d}
+/* هر بخش بلندتر از صفحه است و محتوایش می‌چسبد؛ ‎--p ساخته‌شدن و ‎--x خروج است */
+.scroll{--p:1;--x:0;height:250vh}
+.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;align-content:center;gap:30px;padding:64px max(20px,calc(50vw - 550px)) 20px;perspective:1100px;opacity:calc(1 - var(--x));transform:translateY(calc(var(--x)*-70px)) scale(calc(1 - var(--x)*.18))}
+.copy li{opacity:clamp(0,calc(var(--p)*4 - var(--n)),1);translate:calc((1 - clamp(0,calc(var(--p)*4 - var(--n)),1))*40px) 0}
+.stage{height:380px;display:grid;place-items:center;perspective:1100px}
+.scene{display:grid;width:min(340px,80vw);transform-style:preserve-3d}
 .layer{grid-area:1/1;transform-style:preserve-3d;background:var(--t);color:var(--ink);border-radius:14px;padding:14px;box-shadow:-10px 14px 0 #0007;font-size:14px}
-.row{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;margin-top:8px;border-radius:8px;background:#fff;white-space:nowrap}
+.row{display:flex;justify-content:space-between;gap:8px;padding:5px 10px;margin-top:8px;border-radius:8px;background:#fff;white-space:nowrap}
 .tag{font-weight:700;color:var(--g)}
-.iso .scene{transform:rotateX(calc(var(--p)*52deg)) rotateZ(calc(var(--p)*38deg));height:210px}
-.iso .layer{transform:translateZ(calc(var(--i)*var(--p)*105px));opacity:calc(1 - var(--i)*.04);border-bottom:6px solid var(--y)}
-.fly .scene{transform:rotateY(calc(-28deg + var(--p)*14deg))}
-.fly .row{transform:translate3d(calc((1 - var(--p))*var(--i)*-70px),0,calc(var(--i)*var(--p)*30px));opacity:var(--p);box-shadow:-4px 6px 0 #0002}
-.fold .layer{transform-origin:top;transform:rotateX(calc((1 - var(--p))*-95deg + 8deg)) rotateY(10deg)}
-.bars{display:flex;align-items:flex-end;justify-content:space-around;height:200px;transform-style:preserve-3d}
+.iso .scene{transform:rotateX(calc(var(--p)*52deg)) rotateZ(calc(var(--p)*38deg));height:200px}
+.iso .layer{transform:translateZ(calc(var(--i)*var(--p)*105px));border-bottom:6px solid var(--y)}
+.fly .scene{transform:rotateY(calc(-50deg + var(--p)*36deg))}
+.fly .row{--q:clamp(0,calc(var(--p)*4 - var(--i)),1);opacity:var(--q);transform:translate3d(calc((1 - var(--q))*-220px),0,calc(var(--q)*var(--i)*30px));box-shadow:-4px 6px 0 #0002}
+.fold .layer{transform-origin:top;transform:rotateX(calc((1 - var(--p))*-105deg + 8deg)) rotateY(10deg)}
+.fold .row{opacity:clamp(0,calc(var(--p)*5 - var(--i) - 1),1)}
+.flat .scene{transform:rotateX(calc(60deg - var(--p)*42deg)) rotateY(calc(var(--p)*-16deg))}
+.bars{display:flex;align-items:flex-end;justify-content:space-around;height:200px}
 .bar{width:36px;height:calc(var(--h)*var(--p));background:var(--g);box-shadow:7px -7px 0 #0f6b4f;border-radius:3px}
-.bars+.row{justify-content:center}
-.flat .scene{transform:rotateX(18deg) rotateY(-14deg)}
-.deck .layer{transform-origin:50% 130%;transform:translateY(calc((var(--i) - 1)*var(--p)*62px)) rotate(calc((var(--i) - 1)*var(--p)*5deg)) translateZ(calc(var(--i)*22px));height:200px;border-top:10px solid var(--c)}
-#signup{display:block;text-align:center;min-height:80vh;padding-top:140px}
-#signup .btns{justify-content:center;margin:14px 0}
+.deck .layer{height:190px;transform-origin:50% 130%;border-top:10px solid var(--c);transform:translateY(calc((var(--i) - 1)*var(--p)*66px)) rotate(calc((var(--i) - 1)*var(--p)*7deg)) translateZ(calc(var(--i)*22px))}
+.plain{max-width:900px;margin:auto;padding:80px 20px;text-align:center}
+.plain .btns{justify-content:center;margin:12px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:24px 0;text-align:start}
+.cards div,details{background:#1b2124;border-radius:12px;padding:14px 16px;border-inline-start:5px solid var(--y)}
+details{text-align:start;margin:10px 0}summary{cursor:pointer;font-weight:700}
+.calm .scroll{height:auto}.calm .pin{position:static;height:auto;min-height:100vh}
+.calm .pin{transition:opacity .8s}.calm .pin:not(.seen){opacity:0}
 footer{text-align:center;padding:18px;font-size:14px;color:#9aa7a3}
-@media(max-width:760px){section{grid-template-columns:minmax(0,1fr);gap:0;align-content:center}.stage{height:340px}.scene{width:min(300px,76vw)}.iso .scene{scale:.72;translate:0 34px}.btn{padding:5px 12px;font-size:14px}}
+@media(max-width:760px){.pin{grid-template-columns:minmax(0,1fr);gap:0;font-size:14px;line-height:1.8}h1{font-size:32px}h2{font-size:27px}.stage{height:270px}.scene{width:min(290px,76vw);scale:.82}.iso .scene{scale:.65;translate:0 34px}.btn{padding:5px 12px;font-size:14px}}
 </style>
 </head>
 <body>
+<div id="bar"></div>
 <nav><span class="logo">⚙ یدکی‌یار</span><div class="btns"><a class="btn line" href="/login">ورود</a><a class="btn" href="/register">ثبت‌نام</a></div></nav>
 <main>
-<section>
-  <div class="copy"><h1>کل مغازه، <em>لایه‌به‌لایه</em> جلوی چشمت</h1><p>نرم‌افزار فروشگاه لوازم یدکی خودرو: جستجوی قطعه، فاکتور، انبار و حساب مشتری.</p>
-  <div class="btns"><a class="btn" href="/register">ثبت‌نام رایگان</a><a class="btn line" href="/login">ورود</a></div></div>
+<section class="scroll"><div class="pin">
+  <div><h1>کل مغازه، <em>لایه‌به‌لایه</em> جلوی چشمت</h1><p>یدکی‌یار نرم‌افزار فروشگاه لوازم یدکی خودرو است. قطعه را پیدا می‌کنی، فاکتور می‌زنی و موجودی و حساب مشتری همان‌جا به‌روز می‌شود.</p>
+  <div class="btns"><a class="btn" href="/register">ثبت‌نام رایگان</a><a class="btn line" href="/login">ورود</a></div><p>برای دیدن امکانات اسکرول کن ↓</p></div>
   <div class="stage iso"><div class="scene">
     <div class="layer" style="--i:0"><b>📦 انبار</b><div class="row">موجودی شعبه‌ها<span class="tag">✓</span></div></div>
     <div class="layer" style="--i:1"><b>🧾 فاکتور</b><div class="row">فروش سریع<span class="tag">✓</span></div></div>
     <div class="layer" style="--i:2"><b>🔎 جستجو</b><div class="row">شماره فنی / OEM<span class="tag">✓</span></div><div class="row">خودروی سازگار<span class="tag">✓</span></div></div>
   </div></div>
-</section>
-<section>
-  <div class="copy"><h2>قطعه را <em>فوری</em> پیدا کن</h2><p>با شماره فنی، کد OEM، بارکد یا نام خودرو؛ موجودی، قیمت و کالای جایگزین کنار هم.</p></div>
-  <div class="stage fly"><div class="scene"><div class="layer" style="grid-area:1/1"><b>🔎 لنت ترمز</b>
-    <div class="row" style="--i:1">لنت جلو<span class="tag">۱۲ عدد</span></div>
-    <div class="row" style="--i:2">لنت عقب<span class="tag">۵ عدد</span></div>
-    <div class="row" style="--i:3">جایگزین<span class="tag">۸ عدد</span></div><small>داده‌ی نمونه</small></div></div></div>
-</section>
-<section>
-  <div class="copy"><h2>فاکتور در <em>چند ثانیه</em></h2><p>فروش سریع پیشخوان؛ هنگام قطعی اینترنت هم ثبت و بعداً ارسال می‌شود.</p></div>
+</div></section>
+<section class="scroll"><div class="pin">
+  <div class="copy"><h2>قطعه را <em>فوری</em> پیدا کن</h2><p>مشتری فقط اسم ماشین را می‌داند یا یک شماره‌ی روی قطعه‌ی کهنه آورده؟ از هر کدام که داری شروع کن.</p>
+  <ul><li style="--n:0">شماره فنی، کد OEM، بارکد یا نام خودرو</li><li style="--n:1">خودروهای سازگار با هر قطعه</li><li style="--n:2">کالای جایگزین وقتی قطعه تمام شده</li></ul></div>
+  <div class="stage fly"><div class="scene"><div class="layer"><b>🔎 لنت ترمز</b>
+    <div class="row" style="--i:0">لنت جلو<span class="tag">۱۲ عدد</span></div><div class="row" style="--i:1">لنت عقب<span class="tag">۵ عدد</span></div><div class="row" style="--i:2">جایگزین<span class="tag">۸ عدد</span></div><small>داده‌ی نمونه</small></div></div></div>
+</div></section>
+<section class="scroll"><div class="pin">
+  <div class="copy"><h2>فاکتور در <em>چند ثانیه</em></h2><p>پیشخوان شلوغ است؛ کالا را انتخاب کن، تعداد بزن و فاکتور را ببند.</p>
+  <ul><li style="--n:0">فروش سریع، حتی هنگام قطعی اینترنت</li><li style="--n:1">فروش نقدی و نسیه و ثبت مرجوعی</li><li style="--n:2">پیامک تشکر و فاکتور (در پلن‌های دارای پیامک)</li></ul></div>
   <div class="stage fold"><div class="scene"><div class="layer"><b>فاکتور فروش (نمونه)</b>
-    <div class="row">لنت جلو × ۱<span>۸۵۰٬۰۰۰</span></div><div class="row">فیلتر روغن × ۲<span>۳۶۰٬۰۰۰</span></div><div class="row"><b>جمع</b><b class="tag">۱٬۲۱۰٬۰۰۰</b></div></div></div></div>
-</section>
-<section>
-  <div class="copy"><h2>انبار و سود <em>زیر نظر</em></h2><p>موجودی هر شعبه، قیمت خریدهای مختلف و گزارش سود.</p></div>
+    <div class="row" style="--i:0">لنت جلو × ۱<span>۸۵۰٬۰۰۰</span></div><div class="row" style="--i:1">فیلتر روغن × ۲<span>۳۶۰٬۰۰۰</span></div><div class="row" style="--i:2"><b>جمع</b><b class="tag">۱٬۲۱۰٬۰۰۰</b></div></div></div></div>
+</div></section>
+<section class="scroll"><div class="pin">
+  <div class="copy"><h2>انبار و سود <em>زیر نظر</em></h2><p>بدان چه داری، چند خریده‌ای و از هر فروش چقدر مانده.</p>
+  <ul><li style="--n:0">موجودی جدا برای هر شعبه</li><li style="--n:1">قیمت خریدهای مختلف یک کالا</li><li style="--n:2">گزارش سود، هزینه‌ها و برداشت‌ها</li></ul></div>
   <div class="stage flat"><div class="scene"><div class="layer"><b>فروش هفته (نمونه)</b>
     <div class="bars"><i class="bar" style="--h:70px"></i><i class="bar" style="--h:120px"></i><i class="bar" style="--h:95px"></i><i class="bar" style="--h:160px"></i><i class="bar" style="--h:135px"></i></div></div></div></div>
-</section>
-<section>
-  <div class="copy"><h2>چک و بدهی <em>از قلم نمی‌افتد</em></h2><p>سررسید چک‌ها، بدهکاران، بستانکاران و صورت‌حساب مشتریان.</p></div>
+</div></section>
+<section class="scroll"><div class="pin">
+  <div class="copy"><h2>چک و بدهی <em>از قلم نمی‌افتد</em></h2><p>دفتر نسیه و پوشه‌ی چک را یک‌جا داشته باش.</p>
+  <ul><li style="--n:0">سررسید چک‌های دریافتی و پرداختی</li><li style="--n:1">فهرست بدهکاران و بستانکاران</li><li style="--n:2">صورت‌حساب هر مشتری</li></ul></div>
   <div class="stage deck"><div class="scene">
-    <div class="layer" style="--i:0;--c:var(--g)"><b>✅ تسویه‌شده</b></div>
-    <div class="layer" style="--i:1;--c:var(--y)"><b>🕒 چک سررسید</b></div>
-    <div class="layer" style="--i:2;--c:var(--r)"><b>💳 بدهکاران</b></div>
+    <div class="layer" style="--i:0;--c:var(--g)"><b>✅ تسویه‌شده</b></div><div class="layer" style="--i:1;--c:var(--y)"><b>🕒 چک سررسید</b></div><div class="layer" style="--i:2;--c:var(--r)"><b>💳 بدهکاران</b></div>
   </div></div>
+</div></section>
+<section class="plain">
+  <h2>شروع در <em>سه قدم</em></h2>
+  <div class="cards"><div><b>۱. ثبت‌نام</b><p>نام فروشگاه و موبایل را وارد کن و با کد پیامکی تأیید کن.</p></div><div><b>۲. ثبت کالا</b><p>در تستر تا ۱۰۰ کالا ثبت کن؛ ورود گروهی از فایل در پلن‌های دارای این امکان است.</p></div><div><b>۳. فروش</b><p>اولین فاکتور را بزن و گزارش‌ها را ببین.</p></div></div>
+  <h2>پرسش‌های <em>پرتکرار</em></h2>
+  <details><summary>بعد از یک ماه چه می‌شود؟</summary>دسترسی بسته می‌شود و برای ادامه باید اشتراک بخرید. اطلاعاتتان حفظ می‌شود.</details>
+  <details><summary>بعد از ارتقا اطلاعات قبلی می‌ماند؟</summary>بله؛ کالاها، فاکتورها و حساب مشتریان دست‌نخورده می‌مانند.</details>
+  <details><summary>در تستر چه چیزی فعال نیست؟</summary>ورود از فایل، سامانه مودیان و پیامک.</details>
 </section>
-<section id="signup">
+<section class="plain">
   <h2>یک ماه <em>رایگان</em> امتحان کنید</h2>
-  <p>تستر ۳۰ روزه تا ۱۰۰ کالا؛ ورود از فایل، مودیان و پیامک در تستر فعال نیست.</p>
+  <p>تستر ۳۰ روزه تا ۱۰۰ کالا.</p>
   <div class="btns"><a class="btn" href="/register">ثبت‌نام رایگان</a></div>
   <p>برای خرید اشتراک:</p>
   <div class="btns"><a class="btn line" id="wa">واتساپ</a><a class="btn line" id="call">تماس تلفنی</a></div>
@@ -93,24 +109,31 @@ footer{text-align:center;padding:18px;font-size:14px;color:#9aa7a3}
 const PHONE = '09188774305';
 document.getElementById('call').href = 'tel:' + PHONE;
 document.getElementById('wa').href = 'https://wa.me/98' + PHONE.slice(1) + '?text=' + encodeURIComponent('سلام، می‌خواهم اشتراک یدکی‌یار را بخرم.');
-// پیشرفت هر بخش (۰ تا ۱) از روی جای آن در صفحه؛ با «کاهش حرکت» همه‌چیز ثابت و کامل است
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const all = [...document.querySelectorAll('section:not(#signup)')];
-  let queued = false;
+const all = [...document.querySelectorAll('.scroll')];
+const clamp = (v) => Math.min(1, Math.max(0, v));
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  // «کاهش حرکت»: بدون جابه‌جایی و چرخش، فقط ظاهر شدن آرام
+  document.body.classList.add('calm');
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('seen')), { threshold: .2 });
+  all.forEach((s) => io.observe(s.firstElementChild));
+} else {
+  let intro = 0, t0;
   const paint = () => {
-    queued = false;
     all.forEach((s, n) => {
-      let p = Math.min(1, Math.max(0, (innerHeight - s.getBoundingClientRect().top) / (innerHeight * .85)));
-      if (!n) p = Math.min(1, intro);
-      s.style.setProperty('--p', (1 - (1 - p) ** 3).toFixed(3));
+      const r = s.getBoundingClientRect(), range = r.height - innerHeight;
+      // ساخته شدن از کمی قبل از چسبیدن شروع می‌شود و تا ۶۰٪ مسیر ادامه دارد
+      let p = clamp((innerHeight * .25 - r.top) / (range * .65));
+      if (!n) p = intro;
+      s.style.setProperty('--p', p.toFixed(3));
+      s.style.setProperty('--x', clamp((-r.top - range * .75) / (range * .25 + innerHeight * .3)).toFixed(3));
     });
+    document.getElementById('bar').style.width = 100 * clamp(scrollY / (document.documentElement.scrollHeight - innerHeight)) + '%';
   };
-  let intro = 0;
-  const open = (t0) => (t) => { intro = (t - t0) / 1400; paint(); if (intro < 1) requestAnimationFrame(open(t0)); };
-  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(paint); } }, { passive: true });
+  const open = (t) => { t0 ??= t; intro = 1 - (1 - clamp((t - t0) / 1400)) ** 3; paint(); if (intro < 1) requestAnimationFrame(open); };
+  addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
   addEventListener('resize', paint);
   paint();
-  requestAnimationFrame((t) => open(t)(t));
+  requestAnimationFrame(open);
 }
 </script>
 </body>
